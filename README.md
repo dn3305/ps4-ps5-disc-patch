@@ -28,6 +28,9 @@ unpaired BD drive (no PSN drive registration).
 - ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
 - ⚠️ **Requires offsets for other firmware versions** — only **13.60** is populated in the
   offsets table; other firmwares need their own verified offsets.
+- 📩 **Want another firmware added?** Send me that firmware's `SceShellCore.elf` and kernel
+  data/text dump, and I will add its offsets and release an official ELF for each firmware
+  added.
 
 ---
 
