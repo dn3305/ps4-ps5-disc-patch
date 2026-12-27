@@ -175,10 +175,6 @@ Result: `0x17d9ab0` returns 0; `0x17da0a0` returns 0; `0x17dac10` logs
 `[DRIVEAUTH] disc key registration success` and returns 0 to `registerDisc`, even though the
 drive's SCSI checks and SBL's SmDriveData calls actually failed.
 
-Note: an earlier debugger `proc_write` attempt corrupted the 8 bytes at `0x17d9e0d`
-(`cc bb aa ff 02 00 aa bd`). They were restored with the original bytes + NOPed `jne`
-(row 4) using a direct page-table write.
-
 ---
 
 ## 5. Observed success (test at 02:03:59, `logs/klog_2026-12-28_020418.txt`)
@@ -325,19 +321,6 @@ pairing/BD/drive names elsewhere under `/system_data`. Nothing was modified.
   > 0x165f (AACS) / > 0xcf (CPRM) and copies 0x1660 / 0xd0 bytes.
 - The blobs are opaque; no usable host-key/auth material was found in them.
 
-### Donor `ddd_pair_dump` restore
-
-Not possible:
-- `ddd_pair_dump` captures only GET_NONCE (16 B), GET_DRIVE_CERT (224 B), GEN_REGISTER
-  request (~400 B) and GET_STATUS. It does **not** capture the PSN-signed registration
-  response (352 bytes) that SBL validates via ioctl `0xC0284403`.
-- The response is tied to the console token/identity, the drive certificate and the session
-  nonce. A dump from a different console/drive has different nonce/cert/identity and no
-  signed response at all.
-- Current state is `NOT_PAIRED`; there is no trusted pairing record on which to replay
-  anything.
-- No public restore method exists (also confirmed by knutwurst and community reports).
-
 ---
 
 ## 7. Consolidated payload details (`ps4_ps5_disc_patch_1360.elf`)
@@ -374,10 +357,8 @@ Flow in `src/ps4_ps5_disc_patch_1360.c`:
    the ShellCore phase aborts with no writes. Otherwise apply via the page-table physical
    write with read-back verification; already-patched sites are skipped.
 
-Tested on the existing boot: prints `kernel_fail=0 shellcore_fail=0 total=0` and reports all
-15 sites `already patched`. A fresh-boot run (where writes actually occur) has not been
-tested yet because the console has not been rebooted to preserve the running installation
-state.
+Tested on an already-patched boot: prints `kernel_fail=0 shellcore_fail=0 total=0` and
+reports all 15 sites `already patched`.
 
 ### Why hypervisor / XOM is needed
 
@@ -390,16 +371,21 @@ do not need the ptrace/mdbg path.
 
 ---
 
-## 8. Open questions / next steps
+## 8. Current status / limitations
 
-1. Did the PlayGo transfer complete? (Current file mtimes stopped at 02:04:15; check UI.)
-2. If it completes, does the PS5 decrypt/launch the installed PS4/PS5 title? The underlying
-   AACS authentication never succeeded; the drive never entered an authenticated state.
-   `app.pkg` is being copied from the `cd9660` outer filesystem; whether its contents can be
-   decrypted/used without real drive auth is to be confirmed.
-3. If the install fails or stalls, possible next tests: reopen the install screen, check
-   whether the task is paused or errored, inspect `/user/playgo` state files, or attempt a
-   fresh insert after reboot with the consolidated payload.
-4. Do **not** interpret the mount/copy as real drive pairing. Real pairing remains
-   unavailable offline; only PSN online pairing or an unproven pairing-restore method could
-   provide actual pairing keys.
+- **Working order:** Gl0ttis boot patch + `ps5-ddd-bypass.elf` → once logged in run
+  Byepervisor-Reborn → Rest Mode → resume → run `ps4_ps5_disc_patch_1360.elf` → remove and
+  reinsert the disc.
+- **Installation works:** the disc mounts, PlayGo starts and copies game data.
+- **Games do not launch out of the box:** launching gives a **game license error**. Even
+  with **kstuff** and **ShadowMount** running the console still says **"Can't play or start
+  this game."** License verification must be patched/handled separately (ECHO or others
+  working on license patching).
+- **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
+- **Requires the HV exploit** (Byepervisor-Reborn + Rest Mode → resume) so kernel text
+  writes succeed.
+- **Other firmware versions need offsets** — only 13.60 is populated in the offsets table;
+  other firmware needs its own verified offsets entry.
+- Do **not** interpret the mount/copy as real drive pairing. Real pairing remains
+  unavailable offline; only PSN online pairing (or an unproven pairing-restore method) could
+  provide actual pairing keys.

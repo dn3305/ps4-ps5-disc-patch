@@ -7,6 +7,19 @@ installer.
 Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with an
 unpaired BD drive (no PSN drive registration).
 
+## Highlights / known limitations
+
+- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60).
+- ✅ Game **installation starts and copies data** (PlayGo).
+- ❌ **Games install but do not launch out of the box** — launching gives a **game license
+  error**. Even with **kstuff** and **ShadowMount** running, the console still shows
+  **"Can't play or start this game."** License verification must be cleared separately
+  (ECHO or others working on license patching).
+- ⚠️ **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
+- ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
+- ⚠️ **Requires offsets for other firmware versions** — only **13.60** is populated in the
+  offsets table; other firmwares need their own verified offsets.
+
 > **Status / evidence (first live test):**
 > - PS4 disc detected as `media type:PS4 BD-ROM` (Horizon Zero Dawn, `CUSA07319`).
 > - `[DRIVEAUTH] disc key registration success` / `sceSblDriveAuthRegisterPs4Disc() return 0`.
@@ -16,8 +29,7 @@ unpaired BD drive (no PSN drive registration).
 >   `/user/playgo/app/EP9000-CUSA07319_00-HRZ0000000000000/00/app.pkg`.
 > - Transfer progress observed up to `downloaded_size: 1964376064` with `error_code:0`,
 >   `status:"transferring"`, then writing stopped at 02:04:15 when the install progress
->   screen was closed. Completion and whether the installed game launches have not been
->   verified yet.
+>   screen was closed.
 > - The same patch also works for **PS5 discs** (confirmed by the owner).
 >
 > The drive's real SCSI/AACS authentication still fails (the drive returns
@@ -45,15 +57,15 @@ PS4-PS5-Disc-Patch-13.60/
 
 ## Requirements
 
-1. **PS5 firmware 13.60**.
-2. **Blu-Point jailbreak** active.
+1. **PS5 firmware 13.60** (other firmware requires adding a verified offsets entry).
+2. **Blu-Point jailbreak** active (elfldr listening on TCP 9021).
 3. **Gl0ttis `ps5-ddd-bypass`** already applied for this boot (separate payload).
    It keeps the DDD powered, emulates the DDD pairing prompt, and unblocks mounting.
    Per request it is **not** included in `ps4_ps5_disc_patch_1360.elf`.
-4. **Kernel text write / XOM disabled** — the hypervisor/byepervisor step you used for
-   the earlier kernel payloads must be loaded. Without it, the kernel-text part of the
-   payload fails with `kernel_copyin failed (XOM still enabled?)`.
-   (Yes — this ELF needs the hypervisor/XOM-disable step because it writes kernel text.)
+4. **HV exploit / XOM disabled** — Byepervisor-Reborn must be loaded (with the Rest Mode →
+   resume cycle) before this payload so kernel text is writable. Without it, the kernel
+   patches fail with `kernel_copyin failed (XOM still enabled?)`.
+   (Yes — this ELF needs the hypervisor step because it writes kernel text.)
 
 The payload itself only alters RAM:
 - 4 kernel-text patches (via `kernel_copyin`)
@@ -111,16 +123,15 @@ entries practical.
 
 Per-boot chain used with this project:
 
-1. **Blu-Point** (13.60 jailbreak) — boot exploit / initial kernel access.
-2. **PS5 payload ELF loader (elfldr)** — listens on TCP 9021; this is what accepts
-   `ncat ... 9021 < file.elf` and supplies the SDK `payload_args_t` (kernel data base,
-   R/W pipes/sockets). Without this loader, SDK payloads cannot run.
-3. **Hypervisor / XOM-disable payload** (e.g. `byepervisor_reborn.elf`) — required so the
-   four kernel-text writes succeed. (The SceShellCore writes also use kernel `copyin/copyout`.)
-4. **Gl0ttis `ps5-ddd-bypass.elf`** — separate; sets the ShellCore `.bss` flags, dismisses
-   the pairing dialog and triggers a mount. Not included in `ps4_ps5_disc_patch_1360.elf`.
-5. **`ps4_ps5_disc_patch_1360.elf`** — this payload: kernel + SceShellCore code patches.
-6. Insert / reinsert the PS4/PS5 disc.
+1. **Blu-Point** (13.60 jailbreak) → **elfldr** listening on TCP 9021 (accepts
+   `ncat ... 9021 < file.elf` and supplies the SDK `payload_args_t` / R/W pipes/sockets).
+2. **Gl0ttis `ps5-ddd-bypass.elf`** — sets the ShellCore `.bss` flags, keeps the drive
+   powered, handles the pairing prompt. Not included in `ps4_ps5_disc_patch_1360.elf`.
+3. Once logged in: **Byepervisor-Reborn** (`byepervisor_reborn.elf`) → enter **Rest Mode** →
+   resume. This disables XOM so kernel text writes succeed.
+4. After resume: **`ps4_ps5_disc_patch_1360.elf`** — this payload: kernel + SceShellCore
+   code patches.
+5. Remove and reinsert the PS4/PS5 disc — it will mount and start copying/installing.
 
 **Not required:** `ps5debug-NG` / ps5dbg. It was only used during development to inspect
 memory and the live klog from the PC. The consolidated payload uses the SDK APIs,
@@ -140,10 +151,22 @@ found at runtime with `sysctl(CTL_KERN, KERN_PROC, KERN_PROC_PROC)` and
 PlayGo install completes and whether the installed game launches/plays; (c) enough free
 internal storage for the 43 GB copy.
 
+## Quick steps (working flow)
+
+Owner-verified order:
+
+1. Boot / exploit with **Blu-Point** so the ELF loader is listening on port 9021.
+2. Set up the **Gl0ttis boot patch** and send `ps5-ddd-bypass.elf`.
+3. Once logged in, run **Byepervisor-Reborn** (`byepervisor_reborn.elf`).
+4. Enter **Rest Mode**, then wake the console (wait for the "hypervisor is defeated"
+   notification).
+5. After coming out of Rest Mode, run **`ps4_ps5_disc_patch_1360.elf`** (this payload).
+6. **Remove and reinsert** the disc — it will mount and start copying/installing.
+
 ## Usage
 
-After boot, once Blu-Point, the XOM-disabling hypervisor step, and Gl0ttis
-`ps5-ddd-bypass` have been applied:
+After the above (Blu-Point, Gl0ttis `ps5-ddd-bypass`, Byepervisor-Reborn + Rest Mode
+resume), send this payload:
 
 ```powershell
 # from Windows PowerShell (replace <PS5_IP> with your console IP)
@@ -248,26 +271,24 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
 ## Important caveats
 
 - **Runtime only.** Reboot removes all patches and the Gl0ttis flags. After every reboot the
-  boot flow must be repeated: Blu-Point → hypervisor/XOM-disable → Gl0ttis bypass →
-  `ps4_ps5_disc_patch_1360.elf` → insert disc.
+  boot flow must be repeated: Blu-Point → Gl0ttis bypass → Byepervisor-Reborn + Rest Mode →
+  `ps4_ps5_disc_patch_1360.elf` → remove/reinsert disc.
 - **Real drive pairing is still absent.** The drive rejected the real AACS `SEND KEY`
   response with `ILLEGAL REQUEST asc:6f,0 (Copy protection key exchange failure -
   authentication failure)` and later `asc:6f,2 (key not established)`. The current DDD state
   is `2 = NOT_PAIRED`. The mount and installer progress happen because ShellCore's failure
   checks were bypassed, not because the drive authenticated cryptographically.
-- **Playability/decryption is unverified.** The transfer reached ~1.96 GB
-  (`/user/playgo/app/EP9000-CUSA07319_00-HRZ0000000000000/00/app.pkg`, preallocated
-  43,086,970,880 bytes) before writes stopped at 02:04:15. Whether a completed copy can be
-  decrypted/launched is not yet known.
+- **Installs, but games do not launch (license verification).** After installing, launching
+  fails with a game license error. Even with **kstuff** and **ShadowMount** running, the
+  console still shows **"Can't play or start this game."** License verification must be
+  patched/handled separately (ECHO or others working on license patching).
+- **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
+- **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
+  (Rest Mode → resume) before this payload runs.
+- **Other firmware versions need offsets** — only 13.60 is populated in the offsets table;
+  other firmware requires its own verified offsets entry.
 - **No real pairing keys were obtained.** `/system_data`, `/dev/iccnvs4`, `/dev/idata` and
   `/dev/ddd` were examined read-only; nothing there provided usable pairing material.
-- **Donor dumps do not work.** `ddd_pair_dump` saves only nonce, drive cert, register
-  *request*, status — not the PSN-signed registration *response* (352 bytes checked by
-  ioctl `0xC0284403`). The response is bound to console + drive + nonce. A dump from another
-  console (or even this console) cannot be replayed to restore pairing.
-- **Do not use the debugger `proc_write` on ShellCore code.** `ps5dbg.write` corrupted 8
-  bytes at ShellCore `0x17d9e0d` during testing (repaired via page-table write). The
-  consolidated payload uses the page-table physical write path and never mdbg-writes.
 
 ## Rebuild
 

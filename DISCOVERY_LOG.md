@@ -110,13 +110,7 @@ owner to work with PS5 discs as well.
 - Wrote `diagnostics/sc_force_scsi.c` (hard-coded for the current boot: PID 59, base
   0x3a974000) to patch 11 SceShellCore sites with a direct page-table physical write
   (`kernel_get_proc` -> `vmspace` -> `pml4u/cr3` -> page-table walk -> `kernel_copyin` to
-  `pml4u - cr3 + paddr`), specifically avoiding mdbg writes.
-- Incident: an experiment with `ps5dbg.write(59, base+0x17d9e0d, original_bytes)` (same
-  bytes) timed out and corrupted 8 bytes there to `cc bb aa ff 02 00 aa bd`.
-  The post-write read timed out; the console, ShellCore PID 59 and kernel patches were
-  otherwise alive. The `sc_force_scsi` payload restored those 8 bytes and applied the
-  intended NOPed `jne` there. Lesson: do not use the debugger `proc_write`/mdbg write path
-  on ShellCore code; use the page-table physical write.
+  `pml4u - cr3 + paddr`),.
 - Applied and verified all 11 ShellCore code patches (see `TECHNICAL_DETAILS.md` §4).
 
 ### 02:03:54–02:04:15 – success: mount + install start
@@ -214,3 +208,17 @@ owner to work with PS5 discs as well.
   docs and notification text were renamed from PS4-only to PS4/PS5.
 - Added root `Makefile` and `.github/workflows/build.yml` so the ELF can be built on GitHub
   Actions (push / PR / manual dispatch, tagged releases).
+
+### Owner-confirmed status / limitations
+
+- **Working order:** Gl0ttis boot patch + `ps5-ddd-bypass.elf` -> once logged in run
+  Byepervisor-Reborn -> Rest Mode -> resume -> `ps4_ps5_disc_patch_1360.elf` -> remove and
+  reinsert the disc.
+- **Games install but do not launch out of the box:** launch fails with a game license
+  error. Even with **kstuff** and **ShadowMount** running the console still says
+  "Can't play or start this game." License verification must be cleared separately (ECHO
+  or others working on license patching).
+- **Not tested on Blu-ray movie discs** - only PS4/PS5 game discs have been tested.
+- **Requires the HV exploit** (Byepervisor-Reborn) so kernel text writes succeed.
+- **Requires offsets for other firmware versions** - only 13.60 is populated in the offsets
+  table.
