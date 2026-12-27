@@ -214,10 +214,12 @@ owner to work with PS5 discs as well.
 - **Working order:** Gl0ttis boot patch + `ps5-ddd-bypass.elf` -> once logged in run
   Byepervisor-Reborn -> Rest Mode -> resume -> `ps4_ps5_disc_patch_1360.elf` -> remove and
   reinsert the disc.
-- **Games install but do not launch out of the box:** launch fails with a game license
-  error. Even with **kstuff** and **ShadowMount** running the console still says
-  "Can't play or start this game." License verification must be cleared separately (ECHO
-  or others working on license patching).
+- **Install from disc completes:** FIFA 22 (PS5, `PPSA03177`) installed 100% from the disc.
+- **Games do not launch out of the box:** after the full install, launching shows
+  "Can't connect to server to verify your license." (before the install finished it showed
+  "Can't play or start this game."). Even with **kstuff** and **ShadowMount** running,
+  license verification still blocks launch. The installed data is **not corrupted**; license
+  verification must be cleared separately (ECHO or others working on license patching).
 - **Not tested on Blu-ray movie discs** - only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn) so kernel text writes succeed.
 - **Requires offsets for other firmware versions** - only 13.60 is populated in the offsets

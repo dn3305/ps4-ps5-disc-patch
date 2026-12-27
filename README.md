@@ -16,11 +16,14 @@ unpaired BD drive (no PSN drive registration).
 ## Highlights / known limitations
 
 - ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60).
-- ✅ Game **installation starts and copies data** (PlayGo).
-- ❌ **Games install but do not launch out of the box** — launching gives a **game license
-  error**. Even with **kstuff** and **ShadowMount** running, the console still shows
-  **"Can't play or start this game."** License verification must be cleared separately
-  (ECHO or others working on license patching).
+- ✅ Game **installation from disc works and completes** (100% verified with PS5 disc
+  **FIFA 22 / PPSA03177**; PS4 Horizon Zero Dawn also mounts and installs).
+- ❌ **Games install but do not launch out of the box** — after the full install, launching
+  shows **"Can't connect to server to verify your license."** (before the install finished
+  it showed **"Can't play or start this game."**). Even with **kstuff** and **ShadowMount**
+  running it still blocks on license verification. This is **not** data corruption;
+  license verification must be cleared separately (ECHO or others working on license
+  patching).
 - ⚠️ **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
 - ⚠️ **Requires offsets for other firmware versions** — only **13.60** is populated in the
@@ -137,10 +140,11 @@ found at runtime with `sysctl(CTL_KERN, KERN_PROC, KERN_PROC_PROC)` and
 13.60 signature). On the test boot it printed `text_base=0xffffffff91150000`,
 `SceShellCore pid=59 mapbase=0x3a974000`.
 
-**What is still to be determined:** (a) fresh-boot execution of the consolidated ELF
-(actual writes, not just the idempotent check) after a reboot; (b) whether the ~43 GB
-PlayGo install completes and whether the installed game launches/plays; (c) enough free
-internal storage for the 43 GB copy.
+**Current status:** game installation from disc completes (verified 100% with PS5 disc
+FIFA 22 / PPSA03177). Launching the installed game now stops at license verification with
+**"Can't connect to server to verify your license"** — no data-corruption message. Real
+game launch still needs license verification patching (ECHO or others). Fresh-boot
+execution of the v1.0.1 pre-fault fix will be re-tested after the next reboot.
 
 ## Quick steps (working flow)
 
@@ -269,10 +273,12 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
   authentication failure)` and later `asc:6f,2 (key not established)`. The current DDD state
   is `2 = NOT_PAIRED`. The mount and installer progress happen because ShellCore's failure
   checks were bypassed, not because the drive authenticated cryptographically.
-- **Installs, but games do not launch (license verification).** After installing, launching
-  fails with a game license error. Even with **kstuff** and **ShadowMount** running, the
-  console still shows **"Can't play or start this game."** License verification must be
-  patched/handled separately (ECHO or others working on license patching).
+- **Installs complete; launching is blocked by license verification.** Installation from
+  disc reaches 100% (verified with PS5 disc FIFA 22 / PPSA03177). On launch the console
+  shows **"Can't connect to server to verify your license."** (before the full install it
+  showed **"Can't play or start this game."**). Even with **kstuff** and **ShadowMount**
+  running, license verification still blocks launch. The installed data is not corrupted;
+  license handling must be patched separately (ECHO or others working on license patching).
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
   (Rest Mode → resume) before this payload runs.

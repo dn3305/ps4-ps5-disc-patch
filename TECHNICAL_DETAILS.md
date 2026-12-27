@@ -376,11 +376,15 @@ do not need the ptrace/mdbg path.
 - **Working order:** Gl0ttis boot patch + `ps5-ddd-bypass.elf` → once logged in run
   Byepervisor-Reborn → Rest Mode → resume → run `ps4_ps5_disc_patch_1360.elf` → remove and
   reinsert the disc.
-- **Installation works:** the disc mounts, PlayGo starts and copies game data.
-- **Games do not launch out of the box:** launching gives a **game license error**. Even
-  with **kstuff** and **ShadowMount** running the console still says **"Can't play or start
-  this game."** License verification must be patched/handled separately (ECHO or others
-  working on license patching).
+- **Installation works and completes:** the disc mounts and PlayGo copies game data to 100%.
+  Verified with PS5 disc **FIFA 22 (`PPSA03177`)**; PS4 disc (Horizon Zero Dawn) also mounts
+  and installs.
+- **Games do not launch out of the box:** after the complete install, launching shows
+  **"Can't connect to server to verify your license."** (before completion it showed
+  **"Can't play or start this game."**). Even with **kstuff** and **ShadowMount** running,
+  license verification still blocks launch. The data is **not corrupted**; license
+  verification must be patched/handled separately (ECHO or others working on license
+  patching).
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn + Rest Mode → resume) so kernel text
   writes succeed.
