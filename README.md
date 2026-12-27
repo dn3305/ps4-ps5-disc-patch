@@ -323,6 +323,18 @@ This folder already contains `Makefile` and `.github/workflows/build.yml`.
 Adding a firmware entry still requires that firmware's `SceShellCore.elf` and kernel text
 dump to derive and verify its offset row.
 
+## License
+
+This project is licensed under the **GNU General Public License v3.0 or later**
+(`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+
+Copyright (C) 2026 **unofficial_rd** (https://github.com/dn3305)
+
+If you fork, modify, redistribute, or ship binaries built from this project, you must keep
+the copyright/license notices and credit the original author **unofficial_rd**
+(https://github.com/dn3305) with a link back to this repository. Removing the credit or
+relicensing/closing the code violates the license.
+
 ## References / credits
 
 - Gl0ttis, `ps5-ddd-bypass` (MIT) — DDD bypass flags, 13.60 offsets and detection

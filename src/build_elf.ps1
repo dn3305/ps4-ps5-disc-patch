@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 unofficial_rd (https://github.com/dn3305)
+#
 # Build a PS5 payload ELF for this project using local LLVM + PS5 payload SDK.
 #
 # Usage (from this src folder):

@@ -1,4 +1,7 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 unofficial_rd (https://github.com/dn3305)
+ *
  * ps4_ps5_disc_patch_offsets.h — per-firmware patch tables for ps4_ps5_disc_patch
  *
  * Add a new firmware by adding:

@@ -1,4 +1,7 @@
 ﻿/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 unofficial_rd (https://github.com/dn3305)
+ *
  * ps4_ps5_disc_patch - multi-firmware PS4/PS5 disc recognition/auth patch (PS5)
  *
  * Runtime-only, in-memory patches selected by firmware from a per-firmware
