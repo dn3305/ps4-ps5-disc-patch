@@ -20,21 +20,6 @@ unpaired BD drive (no PSN drive registration).
 - ⚠️ **Requires offsets for other firmware versions** — only **13.60** is populated in the
   offsets table; other firmwares need their own verified offsets.
 
-> **Status / evidence (first live test):**
-> - PS4 disc detected as `media type:PS4 BD-ROM` (Horizon Zero Dawn, `CUSA07319`).
-> - `[DRIVEAUTH] disc key registration success` / `sceSblDriveAuthRegisterPs4Disc() return 0`.
-> - `/dev/cd0` mounted at `/mnt/disc` (`cd9660(mediaType=0xff80)`), `game disc_type(0xff80/PS4Disc)`.
-> - PlayGo install started: `[PlayGoCore][Install] begin (EP9000-CUSA07319_00-HRZ0000000000000)`.
-> - `/mnt/disc/app/CUSA07319/app.pkg` (43,086,970,880 bytes) was being transferred into
->   `/user/playgo/app/EP9000-CUSA07319_00-HRZ0000000000000/00/app.pkg`.
-> - Transfer progress observed up to `downloaded_size: 1964376064` with `error_code:0`,
->   `status:"transferring"`, then writing stopped at 02:04:15 when the install progress
->   screen was closed.
-> - The same patch also works for **PS5 discs** (confirmed by the owner).
->
-> The drive's real SCSI/AACS authentication still fails (the drive returns
-> `ILLEGAL REQUEST asc:6f,0` / `asc:6f,2`). The patch forces the ShellCore checks to pass.
-
 ---
 
 ## Files in this folder
