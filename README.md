@@ -7,6 +7,12 @@ installer.
 Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with an
 unpaired BD drive (no PSN drive registration).
 
+> **Credit if you copy or re-upload this repo:** If you copy, fork, modify, or re-upload
+> this repository or a build made from it, give proper credit to **unofficial_rd**
+> (https://github.com/dn3305) and link back to
+> https://github.com/dn3305/ps4-ps5-disc-patch. Keep the `LICENSE` and `NOTICE` files intact
+> (GPL-3.0-or-later).
+
 ## Highlights / known limitations
 
 - ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60).
