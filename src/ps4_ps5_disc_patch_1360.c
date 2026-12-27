@@ -262,10 +262,24 @@ static int proc_read_phys(unsigned long uaddr, void *buf, unsigned long len) {
 static int ssite_state(unsigned long base, const pdp_patch_t *p, int *state) {
     unsigned long addr = base + p->rva;
     uint8_t cur[8];
+    int rc = -1;
+
     memset(cur, 0xCC, sizeof(cur));
-    if (proc_read_phys(addr, cur, p->len) != 0) {
-        printf("[S:%s] read failed @ %#lx\n", p->name, addr);
-        return -1;
+    /*
+     * Read through kernel_proc_copyout first (mdbg read path). Besides reading the
+     * current bytes it faults in SceShellCore code pages that are still demand-paged
+     * (non-present PTE after a fresh boot), so the page-table walker in
+     * proc_write_phys() can find them. Fall back to the page-table read if that fails.
+     */
+    if (g_vm_pid > 0) {
+        rc = kernel_proc_copyout(g_vm_pid, (intptr_t)addr, cur, (size_t)p->len);
+    }
+    if (rc != 0) {
+        memset(cur, 0xCC, sizeof(cur));
+        if (proc_read_phys(addr, cur, p->len) != 0) {
+            printf("[S:%s] read failed @ %#lx\n", p->name, addr);
+            return -1;
+        }
     }
     if (memcmp(cur, p->newb, p->len) == 0) { *state = 1; return 0; }
     if (memcmp(cur, p->orig, p->len) == 0) { *state = 0; return 0; }

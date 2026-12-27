@@ -341,6 +341,15 @@ the copyright/license notices and credit the original author **unofficial_rd**
 (https://github.com/dn3305) with a link back to this repository. Removing the credit or
 relicensing/closing the code violates the license.
 
+## Changelog
+
+- **v1.0.1** — Fix fresh-boot ShellCore patch failure: pre-fault demand-paged
+  SceShellCore code pages via `kernel_proc_copyout` before the page-table write. Previously
+  the first run after a fresh boot could report `read failed` on all 11 ShellCore sites
+  until those pages had been touched (e.g. by ps5dbg reading the code).
+- **v1.0.0** — Initial PS4/PS5 disc patch for 13.60 (per-firmware offsets table, PS5
+  notification, GPL-3.0-or-later license).
+
 ## References / credits
 
 - Gl0ttis, `ps5-ddd-bypass` (MIT) — DDD bypass flags, 13.60 offsets and detection
