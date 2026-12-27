@@ -1,0 +1,335 @@
+# PS4/PS5 Disc Patch for PS5 13.60
+
+Runtime in-memory patch that makes an **unpaired** detachable disc drive (DDD) accept a
+**PS4 or PS5 game disc** far enough for the PS5 to mount it and start the official PlayGo
+installer.
+
+Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with an
+unpaired BD drive (no PSN drive registration).
+
+> **Status / evidence (first live test):**
+> - PS4 disc detected as `media type:PS4 BD-ROM` (Horizon Zero Dawn, `CUSA07319`).
+> - `[DRIVEAUTH] disc key registration success` / `sceSblDriveAuthRegisterPs4Disc() return 0`.
+> - `/dev/cd0` mounted at `/mnt/disc` (`cd9660(mediaType=0xff80)`), `game disc_type(0xff80/PS4Disc)`.
+> - PlayGo install started: `[PlayGoCore][Install] begin (EP9000-CUSA07319_00-HRZ0000000000000)`.
+> - `/mnt/disc/app/CUSA07319/app.pkg` (43,086,970,880 bytes) was being transferred into
+>   `/user/playgo/app/EP9000-CUSA07319_00-HRZ0000000000000/00/app.pkg`.
+> - Transfer progress observed up to `downloaded_size: 1964376064` with `error_code:0`,
+>   `status:"transferring"`, then writing stopped at 02:04:15 when the install progress
+>   screen was closed. Completion and whether the installed game launches have not been
+>   verified yet.
+> - The same patch also works for **PS5 discs** (confirmed by the owner).
+>
+> The drive's real SCSI/AACS authentication still fails (the drive returns
+> `ILLEGAL REQUEST asc:6f,0` / `asc:6f,2`). The patch forces the ShellCore checks to pass.
+
+---
+
+## Files in this folder
+
+```
+PS4-PS5-Disc-Patch-13.60/
+├─ README.md                     <- this file
+├─ TECHNICAL_DETAILS.md          <- full patch tables, offsets, byte diffs, analysis
+├─ DISCOVERY_LOG.md              <- chronological record of what was tried and learned
+├─ ps4_ps5_disc_patch_1360.elf       <- consolidated payload (kernel + SceShellCore patches)
+├─ Makefile                      <- Linux / GitHub Actions build
+├─ .github/workflows/build.yml   <- GitHub Actions: builds ELF on push/PR/manual; release on v* tags
+├─ src/
+│  ├─ ps4_ps5_disc_patch_1360.c      <- source of the consolidated payload
+│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (13.60; add new fw entries here)
+│  └─ build_elf.ps1              <- build helper used on this PC
+├─ diagnostics/                  <- supporting probe payload sources used during research
+└─ logs/                         <- klog captures (23 Dec + 28 Dec runs; LAN IPs redacted)
+```
+
+## Requirements
+
+1. **PS5 firmware 13.60**.
+2. **Blu-Point jailbreak** active.
+3. **Gl0ttis `ps5-ddd-bypass`** already applied for this boot (separate payload).
+   It keeps the DDD powered, emulates the DDD pairing prompt, and unblocks mounting.
+   Per request it is **not** included in `ps4_ps5_disc_patch_1360.elf`.
+4. **Kernel text write / XOM disabled** — the hypervisor/byepervisor step you used for
+   the earlier kernel payloads must be loaded. Without it, the kernel-text part of the
+   payload fails with `kernel_copyin failed (XOM still enabled?)`.
+   (Yes — this ELF needs the hypervisor/XOM-disable step because it writes kernel text.)
+
+The payload itself only alters RAM:
+- 4 kernel-text patches (via `kernel_copyin`)
+- 11 SceShellCore code patches (via direct page-table physical writes)
+
+It does not write to disk, does not touch `/system_data`, ICC NVS, or the drive.
+A reboot reverts every change.
+
+## Firmware support and boot payload chain
+
+### Offsets-table architecture (multi-firmware ready, currently 13.60 populated)
+
+The payload is driven by a per-firmware table in
+[`src/ps4_ps5_disc_patch_offsets.h`](src/ps4_ps5_disc_patch_offsets.h), similar to how
+kstuff/relapse keep per-firmware offset tables. Flow:
+
+1. Read `fw = kernel_get_fw_version()`, compute the key `(fw >> 16) & 0xffff`
+   (e.g. `0x1360` for 13.60).
+2. Find the matching `pdp_fw_entry_t` in `pdp_fw_table[]`. If missing, print the supported
+   firmware keys and exit without writing anything.
+3. Verify the firmware-specific SceShellCore signature (`sc_sig_rva` + 16 bytes).
+4. Validate **all** kernel patch sites (expected original or already-patched bytes) before
+   writing any: if any site is unexpected, abort the kernel phase with no writes.
+5. Write the kernel patches, verifying read-back.
+6. Validate **all** 11 SceShellCore patch sites the same way; abort that phase with no writes
+   if any mismatch.
+7. Write the SceShellCore patches via the page-table physical path, verifying read-back.
+
+Each `pdp_fw_entry_t` stores:
+- firmware key + display name
+- SceShellCore signature RVA + 16-byte signature
+- kernel patch list: `{rva, orig[8], newb[8], len, name}`
+- SceShellCore patch list: same structure (RVAs from ShellCore mapbase)
+
+**Only 13.60 is populated and tested.** To add firmware X:
+
+- Get that firmware's `SceShellCore.elf` and a kernel text dump (or derive the kernel sites
+  from another trusted source).
+- Locate the equivalent 4 kernel sites and 11 ShellCore sites, record exact original bytes,
+  and add `pdp_kpatches_X[]`, `pdp_spatches_X[]`, and a `pdp_fw_table[]` row (with that
+  firmware's ShellCore signature RVA/bytes).
+- That firmware also needs a working exploit + XOM-disable method in the boot chain, and
+  Gl0ttis's `ps5-ddd-bypass` support for it (Gl0ttis covers 7.00–13.60).
+
+What is on disk right now: 13.60 is complete. A 13.40 `SceShellCore.elf` exists in a
+13.40 firmware dump at `vsh\SceShellCore.elf`; the same 8-byte
+`jne after sendkey1r` pattern was found at ShellCore RVA `0x17d92cd` (13.60: `0x17d9e0d`,
+shift `-0x1340`), so the ShellCore side can likely be derived. There is **no 13.40 kernel
+dump** on disk, so the four kernel sites for 13.40 cannot be verified yet. Other firmware
+would need equivalent binaries/dumps + exploit support.
+
+No fixed kernel "sanity bytes" are used any more; validation is per-site exact original
+bytes (orig or new) + algorithm/ShellCore signature, which is what makes adding firmware
+entries practical.
+
+Per-boot chain used with this project:
+
+1. **Blu-Point** (13.60 jailbreak) — boot exploit / initial kernel access.
+2. **PS5 payload ELF loader (elfldr)** — listens on TCP 9021; this is what accepts
+   `ncat ... 9021 < file.elf` and supplies the SDK `payload_args_t` (kernel data base,
+   R/W pipes/sockets). Without this loader, SDK payloads cannot run.
+3. **Hypervisor / XOM-disable payload** (e.g. `byepervisor_reborn.elf`) — required so the
+   four kernel-text writes succeed. (The SceShellCore writes also use kernel `copyin/copyout`.)
+4. **Gl0ttis `ps5-ddd-bypass.elf`** — separate; sets the ShellCore `.bss` flags, dismisses
+   the pairing dialog and triggers a mount. Not included in `ps4_ps5_disc_patch_1360.elf`.
+5. **`ps4_ps5_disc_patch_1360.elf`** — this payload: kernel + SceShellCore code patches.
+6. Insert / reinsert the PS4/PS5 disc.
+
+**Not required:** `ps5debug-NG` / ps5dbg. It was only used during development to inspect
+memory and the live klog from the PC. The consolidated payload uses the SDK APIs,
+`sysctl` and `kernel_dynlib_mapbase_addr`. (Older Gl0ttis experiments talked to
+ps5debug-NG; the current Gl0ttis payload and this ELF do not.)
+
+**Kernel base and addresses are automatic.** `KERNEL_ADDRESS_TEXT_BASE` is filled in by
+the SDK runtime from the loader-provided `kdata_base_addr` plus the firmware offset; no
+`/data/kernel_base.txt` or manual KASLR leak is needed. SceShellCore's PID and base are
+found at runtime with `sysctl(CTL_KERN, KERN_PROC, KERN_PROC_PROC)` and
+`kernel_dynlib_mapbase_addr(pid, 0)` (then verified against `entry == base + 0x80` and the
+13.60 signature). On the test boot it printed `text_base=0xffffffff91150000`,
+`SceShellCore pid=59 mapbase=0x3a974000`.
+
+**What is still to be determined:** (a) fresh-boot execution of the consolidated ELF
+(actual writes, not just the idempotent check) after a reboot; (b) whether the ~43 GB
+PlayGo install completes and whether the installed game launches/plays; (c) enough free
+internal storage for the 43 GB copy.
+
+## Usage
+
+After boot, once Blu-Point, the XOM-disabling hypervisor step, and Gl0ttis
+`ps5-ddd-bypass` have been applied:
+
+```powershell
+# from Windows PowerShell (replace <PS5_IP> with your console IP)
+cmd /c "ncat <PS5_IP> 9021 < C:\path\to\PS4-PS5-Disc-Patch-13.60\ps4_ps5_disc_patch_1360.elf"
+```
+
+(or `ncat <PS5_IP> 9021 < ps4_ps5_disc_patch_1360.elf` from a normal shell).
+
+Substitute `<PS5_IP>` with your PS5's IP address and `<path\to\...>` with the folder
+where you put this project.
+
+Expected output ends with:
+
+```
+=== ps4_ps5_disc_patch done: firmware=13.60 kernel_fail=0 shellcore_fail=0 total=0 ===
+Ready. Insert/reinsert the PS4/PS5 disc to trigger AutoMounter.
+```
+
+Then insert (or eject and reinsert) the PS4 or PS5 game disc. AutoMounter should detect
+the disc (`media type:PS4 BD-ROM` for PS4 discs; PS5 discs also work), register it, mount
+`/mnt/disc`, and the PS5 UI should move to the install/copy progress screen.
+
+The payload is idempotent: running it again just reports `already patched` for every site.
+If it finds unexpected bytes at any site it prints `ERROR: unexpected bytes (no write)` and
+leaves that site alone.
+
+## PS5 notification
+
+The payload sends a PS5 toast notification on completion using
+`sceKernelSendNotificationRequest` (the same "Debug:" toast style as kstuff).
+
+Success:
+
+```
+Debug:
+Welcome To DDD PS4/PS5 Disc Patch
+PlayStation 5 FW: 13.60 (Retail)
+By unofficial_rd
+
+DDD Patch for PS4/PS5 Disc: SUCCESS
+Ready. Insert / reinsert the disc.
+```
+
+Failure:
+
+```
+Debug:
+Welcome To DDD PS4/PS5 Disc Patch
+PlayStation 5 FW: 13.60 (Retail)
+By unofficial_rd
+
+DDD Patch for PS4/PS5 Disc: FAILED
+<reason>
+```
+
+Possible failure reasons: `Kernel text base is zero`, `Unsupported firmware (not in offsets
+table)`, `SceShellCore not found`, `SceShellCore mapbase validation failed`, `SceShellCore
+vmspace resolve failed`, `SceShellCore signature mismatch`, `Kernel patch failed
+(XOM/hypervisor?)`, `SceShellCore patch failed`.
+
+## What it does (summary)
+
+### Kernel (`text_base + RVA`)
+
+| RVA | Change | Purpose |
+|---|---|---|
+| `0x74de9f` | `0f 84 51 01 00 00` → `90`×6 | NOP driveauth_ioctl capability check (bit 62) |
+| `0x74defe` | `0f 85 f8 00 00 00` → `90`×6 | NOP driveauth_ioctl DDD state check |
+| `0x500764` | `4c 8d b5 58 ff ff ff` → `4c 8d b5 54 ff ff ff` | DDD `GetPairingStatus` copies status `0` (`PAIRED`) instead of real state |
+| `0x74e53b` | `85 c0` (`test eax,eax`) → `31 c0` (`xor eax,eax`) | Force `_sceSblDriveauthSmDriveData` (service `0x80008000000006`) to be treated as success |
+
+Validation (offsets-table build): every kernel and ShellCore site is checked against the
+firmware entry's exact original/patched bytes before anything is written; any unexpected
+site aborts that phase with no writes. ShellCore is additionally identified by the
+firmware-specific 16-byte signature at `mapbase + sc_sig_rva` (13.60: `"[DDD] The DDD sh"` at
+`+0x1D61930`). See "Offsets-table architecture" below.
+
+### SceShellCore (RVAs, dynamic base via `kernel_dynlib_mapbase_addr`)
+
+All 11 patches are in the game-disc driveauth chain (`0x17d9ab0` and `0x17da0a0`, the
+`sceSblDriveAuthRegisterPs4Disc` path) and bypass the
+SCSI error / response-size branches around the AACS-style `SEND KEY` / `REPORT KEY`
+exchange and the `SmDriveData` calls. Full table with before/after bytes is in
+[`TECHNICAL_DETAILS.md`](TECHNICAL_DETAILS.md).
+
+### Not included (run separately at boot, as before)
+
+Gl0ttis `ps5-ddd-bypass` 13.60 `.bss` flags:
+
+| Flag | Offset from SceShellCore mapbase |
+|---|---|
+| `shutdown_skip` | `+0x20F411F` |
+| `pairing_emu` | `+0x20F4120` |
+| `cancel_skip` | `+0x20F4126` |
+| `emu_chk` | `+0x20F412B` |
+| `mount_unblock` | `+0x20A4494` |
+
+13.60 ShellCore signature for detection: `"[DDD] The DDD sh"` at `+0x1D61930`.
+On the test console the first, second, third and fifth flags were already `1`; `emu_chk`
+was `0` (an older/newer Gl0ttis build variant). The consolidated payload does not touch them.
+
+## Important caveats
+
+- **Runtime only.** Reboot removes all patches and the Gl0ttis flags. After every reboot the
+  boot flow must be repeated: Blu-Point → hypervisor/XOM-disable → Gl0ttis bypass →
+  `ps4_ps5_disc_patch_1360.elf` → insert disc.
+- **Real drive pairing is still absent.** The drive rejected the real AACS `SEND KEY`
+  response with `ILLEGAL REQUEST asc:6f,0 (Copy protection key exchange failure -
+  authentication failure)` and later `asc:6f,2 (key not established)`. The current DDD state
+  is `2 = NOT_PAIRED`. The mount and installer progress happen because ShellCore's failure
+  checks were bypassed, not because the drive authenticated cryptographically.
+- **Playability/decryption is unverified.** The transfer reached ~1.96 GB
+  (`/user/playgo/app/EP9000-CUSA07319_00-HRZ0000000000000/00/app.pkg`, preallocated
+  43,086,970,880 bytes) before writes stopped at 02:04:15. Whether a completed copy can be
+  decrypted/launched is not yet known.
+- **No real pairing keys were obtained.** `/system_data`, `/dev/iccnvs4`, `/dev/idata` and
+  `/dev/ddd` were examined read-only; nothing there provided usable pairing material.
+- **Donor dumps do not work.** `ddd_pair_dump` saves only nonce, drive cert, register
+  *request*, status — not the PSN-signed registration *response* (352 bytes checked by
+  ioctl `0xC0284403`). The response is bound to console + drive + nonce. A dump from another
+  console (or even this console) cannot be replayed to restore pairing.
+- **Do not use the debugger `proc_write` on ShellCore code.** `ps5dbg.write` corrupted 8
+  bytes at ShellCore `0x17d9e0d` during testing (repaired via page-table write). The
+  consolidated payload uses the page-table physical write path and never mdbg-writes.
+
+## Rebuild
+
+On Linux (PS5 payload SDK installed/extracted):
+
+```bash
+PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk make
+```
+
+This produces `ps4_ps5_disc_patch_1360.elf` in the repo root.
+
+On Windows, from `src/` (pass `-SdkPath` / `-ClangDir`, or set `PS5_PAYLOAD_SDK` / `PS5_CLANG_DIR`):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build_elf.ps1 `
+    -Source .\ps4_ps5_disc_patch_1360.c -OutElf ..\ps4_ps5_disc_patch_1360.elf
+```
+
+### GitHub Actions build (for your repo and contributors)
+
+This folder already contains `Makefile` and `.github/workflows/build.yml`.
+
+1. Create a GitHub repository and push the contents of this folder so `Makefile` and
+   `.github/workflows/build.yml` are at the repository root.
+2. Actions are enabled by default on public repos. Check
+   **Settings → Actions → General** and leave **Allow all actions and reusable workflows**
+   selected. No secrets are needed.
+3. The workflow runs automatically on:
+   - pushes to `main`
+   - any pull request
+   - manual **Run workflow** (`workflow_dispatch` in the Actions tab)
+   - tags starting with `v` (e.g. `git tag v1.0 && git push origin v1.0`)
+4. Every run installs LLVM 18, downloads the PS5 payload SDK v0.45, runs `make`, and
+   uploads the ELF as artifact **`ps4_ps5_disc_patch_1360`** (download from the run's
+   **Artifacts** section). On `v*` tags it also attaches the ELF to a GitHub Release.
+5. For contributors to add firmware offsets:
+   - They fork the repo (or you add them as a collaborator and they push a branch).
+   - They edit `src/ps4_ps5_disc_patch_offsets.h` (add `pdp_kpatches_XXXX[]`,
+     `pdp_spatches_XXXX[]`, and a `pdp_fw_table[]` entry) and commit.
+   - Their fork's Actions builds the ELF; if they open a PR to your repo, your repo's
+     Actions run also builds it. For first-time fork PRs GitHub may require approval:
+     **Actions tab → select the run → Approve and run**. You can configure this under
+     **Settings → Actions → General → Fork pull request workflows**.
+   - Once merged to `main`, the main branch run builds the updated ELF; tag a release
+     when ready.
+
+Adding a firmware entry still requires that firmware's `SceShellCore.elf` and kernel text
+dump to derive and verify its offset row.
+
+## References / credits
+
+- Gl0ttis, `ps5-ddd-bypass` (MIT) — DDD bypass flags, 13.60 offsets and detection
+  signature: https://github.com/Gl0ttis/ps5-ddd-bypass
+- earthonion, `ddd_pair_dump` — pairing handshake dump tool:
+  https://git.etawen.dev/earthonion/ddd_pair_dump
+- knutwurst, `ps5-ddd-research` — DDD state enum, `iccnvs4`, ICC power analysis:
+  https://github.com/knutwurst/ps5-ddd-research
+- bc160201983, `Troubleshoot-PS5-disc-drive-pairing` — pairing protocol notes:
+  https://github.com/bc160201983/Troubleshoot-PS5-disc-drive-pairing
+- alex-free, "PS5 Drive Pairing Explained":
+  https://alex-free.github.io/ps5-disc-drive-pairing-explained/
+- PSDevWiki PS5 Kernel Functions / IOCTL pages for driveauth/DDD names.
+
+For research/interoperability on the owner's own console only. No Sony binaries are
+included here. Runtime patches only; no persistent modification.
