@@ -26,8 +26,9 @@ unpaired BD drive (no PSN drive registration).
   patching).
 - ⚠️ **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
-- ⚠️ **Requires offsets for other firmware versions** — only **13.60** is populated in the
-  offsets table; other firmwares need their own verified offsets.
+- ⚠️ **Firmware coverage** — offsets are populated for 7.00–13.60 (7.01.01 shares the 7.01
+  row, 8.20.02 shares the 8.20 row). Only 13.60 is console-tested; other firmwares are
+  statically derived and untested on hardware.
 - 📩 **Want another firmware added?** Send me that firmware's `SceShellCore.elf` and kernel
   data/text dump, and I will add its offsets and release an official ELF for each firmware
   added.
@@ -46,15 +47,21 @@ PS4-PS5-Disc-Patch-13.60/
 ├─ .github/workflows/build.yml   <- GitHub Actions: builds ELF on push/PR/manual; release on v* tags
 ├─ src/
 │  ├─ ps4_ps5_disc_patch_1360.c      <- source of the consolidated payload
-│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (13.60; add new fw entries here)
+│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (7.00-13.60; add new fw entries here)
 │  └─ build_elf.ps1              <- build helper used on this PC
+├─ tools/                        <- offset-derivation scripts + derived table data
+│  ├─ gen.py                     <- regenerates the offsets table from decrypted dumps
+│  ├─ verify.py                  <- structural re-check of every generated site
+│  ├─ dump.py                    <- capstone disassembly helper
+│  └─ table.json                 <- derived sites/RVAs/orig-bytes for 7.00-13.60
 ├─ diagnostics/                  <- supporting probe payload sources used during research
 └─ logs/                         <- klog captures (23 Dec + 28 Dec runs; LAN IPs redacted)
 ```
 
 ## Requirements
 
-1. **PS5 firmware 13.60** (other firmware requires adding a verified offsets entry).
+1. **PS5 firmware 7.00–13.60** (13.60 tested; others need the matching exploit chain and
+   are untested on hardware).
 2. **Blu-Point jailbreak** active (elfldr listening on TCP 9021).
 3. **Gl0ttis `ps5-ddd-bypass`** already applied for this boot (separate payload).
    It keeps the DDD powered, emulates the DDD pairing prompt, and unblocks mounting.
@@ -73,7 +80,7 @@ A reboot reverts every change.
 
 ## Firmware support and boot payload chain
 
-### Offsets-table architecture (multi-firmware ready, currently 13.60 populated)
+### Offsets-table architecture (multi-firmware ready, 7.00–13.60 populated)
 
 The payload is driven by a per-firmware table in
 [`src/ps4_ps5_disc_patch_offsets.h`](src/ps4_ps5_disc_patch_offsets.h), similar to how
@@ -97,7 +104,13 @@ Each `pdp_fw_entry_t` stores:
 - kernel patch list: `{rva, orig[8], newb[8], len, name}`
 - SceShellCore patch list: same structure (RVAs from ShellCore mapbase)
 
-**Only 13.60 is populated and tested.** To add firmware X:
+**Populated firmwares:** 7.00, 7.01, 7.20, 7.40, 7.60, 7.61, 8.00, 8.20, 8.40, 8.60, 9.00,
+9.20, 9.40, 9.60, 10.00, 10.01, 10.20, 10.40, 10.60, 11.00, 11.20, 11.40, 11.60, 12.00,
+12.02, 12.20, 12.40, 12.60, 12.70, 13.00, 13.20, 13.40, 13.42 and 13.60. Only **13.60** is
+tested on a real console; all other rows were derived statically (see below) and are
+untested on hardware. The table keys are `(fw >> 16) & 0xffff`, so 7.01.01 shares the 7.01
+row and 8.20.02 shares the 8.20 row (their `SceShellCore.elf` / kernel bytes are identical
+for these 15 sites in the retail dumps used). To add a new firmware X:
 
 - Get that firmware's `SceShellCore.elf` and a kernel text dump (or derive the kernel sites
   from another trusted source).
@@ -107,12 +120,28 @@ Each `pdp_fw_entry_t` stores:
 - That firmware also needs a working exploit + XOM-disable method in the boot chain, and
   Gl0ttis's `ps5-ddd-bypass` support for it (Gl0ttis covers 7.00–13.60).
 
-What is on disk right now: 13.60 is complete. A 13.40 `SceShellCore.elf` exists in a
-13.40 firmware dump at `vsh\SceShellCore.elf`; the same 8-byte
-`jne after sendkey1r` pattern was found at ShellCore RVA `0x17d92cd` (13.60: `0x17d9e0d`,
-shift `-0x1340`), so the ShellCore side can likely be derived. There is **no 13.40 kernel
-dump** on disk, so the four kernel sites for 13.40 cannot be verified yet. Other firmware
-would need equivalent binaries/dumps + exploit support.
+How the 7.00–13.42 rows were derived (see `tools/` in this repo):
+
+- Inputs: decrypted retail PUP extracts (one folder per firmware) containing
+  `system_b/vsh/SceShellCore.elf` and `decrypted_modules/x86_kernel.elf`.
+- ShellCore: the `[DRIVEAUTH] disc key registration failure` string reference locates the
+  `sceSblDriveAuthRegisterPs4Disc` wrapper; its two call targets below the wrapper are the
+  two auth-phase functions. Inside them, the 6 SCSI helper calls (CDB opcodes
+  `a3`/`a4`) give sites S1/S2/S4/S5/S6/S8 (first `test reg,reg` + conditional jump after
+  each call; S8 patches the `test` to `xor`), the `cmp byte [rdx+1],0xe2/0x42` size checks
+  give S3/S7, the SCSI `0xE1`/`0xE0` calls give S9/S10, and the `movbe ax,[rdx]` reply-size
+  check gives S11. Jump encodings differ per firmware (short `75 xx` vs rel32
+  `0f 85 xx xx xx xx`), so each row stores that firmware's exact bytes and length.
+- Kernel: the export-name strings `_sceSblDddSmGetPairingStatus` and
+  `_sceSblDriveauthSmDriveData` are referenced by `lea rip-relative` from their
+  implementing functions; the single caller of `_sceSblDriveauthSmDriveData` is
+  `driveauth_ioctl`. K1 = first `call; test eax,eax; je rel32` in it (capability check),
+  K2 = `mov r32,4; cmp reg,2; jne rel32` state check, K3 = the `lea rXX,[rbp-N]` reply
+  pointer in `_sceSblDddSmGetPairingStatus` (patched to `N-4`, i.e. reply+4 status instead
+  of reply+8 state), K4 = the `test eax,eax` after the SmDriveData call (patched to
+  `xor eax,eax`).
+- The generator reproduces the 13.60 row byte-for-byte from the 13.60 dumps, and the
+  13.40 ShellCore S4 site it derives (`0x17d92cd`) matches the hand-found RVA.
 
 No fixed kernel "sanity bytes" are used any more; validation is per-site exact original
 bytes (orig or new) + algorithm/ShellCore signature, which is what makes adding firmware
@@ -285,8 +314,9 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
   (Rest Mode → resume) before this payload runs.
-- **Other firmware versions need offsets** — only 13.60 is populated in the offsets table;
-  other firmware requires its own verified offsets entry.
+- **Other firmware versions: offsets populated, hardware-untested** — 7.00–13.42 rows are
+  statically derived from decrypted retail dumps; each needs its own working exploit chain
+  on that firmware before it can be run.
 - **No real pairing keys were obtained.** `/system_data`, `/dev/iccnvs4`, `/dev/idata` and
   `/dev/ddd` were examined read-only; nothing there provided usable pairing material.
 
@@ -352,6 +382,10 @@ relicensing/closing the code violates the license.
 
 ## Changelog
 
+- **v1.1.0** — Add statically derived offsets for firmwares 7.00–13.42 (13.60 unchanged,
+  still the only console-tested entry). `tools/` contains the derivation/verification
+  scripts and the derived table data. 7.01.01 shares the 7.01 row; 8.20.02 shares the
+  8.20 row (identical site bytes in the retail dumps).
 - **v1.0.1** — Fix fresh-boot ShellCore patch failure: pre-fault demand-paged
   SceShellCore code pages via `kernel_proc_copyout` before the page-table write. Previously
   the first run after a fresh boot could report `read failed` on all 11 ShellCore sites
