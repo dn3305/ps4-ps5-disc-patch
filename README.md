@@ -7,11 +7,16 @@ installer.
 Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with an
 unpaired BD drive (no PSN drive registration).
 
-**PS5 13.20 support** was added by **Gl0ttis** (PR #1) and tested by him on a PS5 Pro on
-13.20. **7.00–13.42 offsets** were statically derived by **soniciso1** (`fork-1360-offsets`),
-so the table now covers **7.00–13.60**; only 13.60 (and 13.20 by Gl0ttis) has been tested
-on a real console. The same ELF (`ps4_ps5_disc_patch.elf`) automatically detects the
-firmware and uses the matching offsets row.
+**Firmware support 7.00–13.60** was added thanks to **SonicIso** (`soniciso1`,
+[`fork-1360-offsets`](https://github.com/soniciso1/ps4-ps5-disc-patch/tree/fork-1360-offsets)),
+who statically derived the offsets for 7.00–13.42. **PS5 13.20 support** was added by
+**Gl0ttis** (PR #1) and tested by him on a PS5 Pro on 13.20. Only 13.60 (and 13.20 by
+Gl0ttis) has been tested on a real console; the same ELF (`ps4_ps5_disc_patch.elf`)
+automatically detects the firmware and uses the matching offsets row.
+
+> **Current release: v1.2.0** — adds PS5 firmware **7.00–13.60** offsets thanks to
+> **SonicIso**. Download `ps4_ps5_disc_patch.elf` from
+> [Releases v1.2.0](https://github.com/dn3305/ps4-ps5-disc-patch/releases/tag/v1.2.0).
 
 > **Credit if you copy or re-upload this repo:** If you copy, fork, modify, or re-upload
 > this repository or a build made from it, give proper credit to **unofficial_rd**
@@ -21,8 +26,10 @@ firmware and uses the matching offsets row.
 
 ## Highlights / known limitations
 
-- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60 tested; 13.20 tested by
-  Gl0ttis; 7.00–13.42 offsets statically derived by soniciso1 and untested on hardware).
+- ✅ **PS5 firmware 7.00–13.60 supported** — offsets for 7.00–13.42 statically derived and
+  contributed by **SonicIso** (`soniciso1`). Works with **PS4 and PS5 game discs** on an
+  unpaired DDD (13.60 console-tested; 13.20 tested by Gl0ttis; other rows statically derived
+  and untested on hardware).
 - ✅ Game **installation from disc works and completes** (100% verified with PS5 disc
   **FIFA 22 / PPSA03177**; PS4 Horizon Zero Dawn also mounts and installs).
 - ❌ **Games install but do not launch out of the box** — after the full install, launching
@@ -112,8 +119,8 @@ Each `pdp_fw_entry_t` stores:
 9.20, 9.40, 9.60, 10.00, 10.01, 10.20, 10.40, 10.60, 11.00, 11.20, 11.40, 11.60, 12.00,
 12.02, 12.20, 12.40, 12.60, 12.70, 13.00, 13.20, 13.40, 13.42 and 13.60. Only **13.60** is
 tested on a real console here; 13.20 was tested by Gl0ttis; all other rows were derived
-statically by soniciso1 from decrypted retail dumps (see below) and are **untested on
-hardware**. To add firmware X:
+statically by **SonicIso** (`soniciso1`) from decrypted retail dumps (see below) and are
+**untested on hardware**. To add firmware X:
 
 - Get that firmware's `SceShellCore.elf` and a kernel text dump (or derive the kernel sites
   from another trusted source).
@@ -123,7 +130,7 @@ hardware**. To add firmware X:
 - That firmware also needs a working exploit + XOM-disable method in the boot chain, and
   Gl0ttis's `ps5-ddd-bypass` support for it (Gl0ttis covers 7.00–13.60).
 
-How the 7.00–13.42 rows were derived (by soniciso1, see
+How the 7.00–13.42 rows were derived (by **SonicIso**, see
 [`fork-1360-offsets`](https://github.com/soniciso1/ps4-ps5-disc-patch/tree/fork-1360-offsets)):
 
 - Inputs: decrypted retail PUP extracts (one folder per firmware) containing
@@ -318,7 +325,7 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
 - **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
   (Rest Mode → resume) before this payload runs.
 - **Other firmware versions: offsets populated, hardware-untested** — 7.00–13.42 rows are
-  statically derived by soniciso1 from decrypted retail dumps; each still needs its own
+  statically derived by **SonicIso** from decrypted retail dumps; each still needs its own
   working exploit chain and a test on that firmware before it can be considered working.
 - **No real pairing keys were obtained.** `/system_data`, `/dev/iccnvs4`, `/dev/idata` and
   `/dev/ddd` were examined read-only; nothing there provided usable pairing material.
@@ -385,11 +392,11 @@ relicensing/closing the code violates the license.
 
 ## Changelog
 
-- **v1.2.0** — Add statically derived offsets for PS5 **7.00–13.42** (7.00–13.60 populated),
-  contributed by **soniciso1** (`fork-1360-offsets`). 13.60 stays the hardware-tested row;
-  13.20 keeps Gl0ttis's tested row; all other rows are statically derived and untested on
-  hardware. Verified on 13.60 with a fresh boot (all 25 sites wrote, second run
-  `already patched`).
+- **v1.2.0** — **Firmware 7.00–13.60 support added thanks to SonicIso** (`soniciso1`,
+  `fork-1360-offsets`), who statically derived offsets for PS5 7.00–13.42. 13.60 stays the
+  hardware-tested row; 13.20 keeps Gl0ttis's tested row; all other rows are statically
+  derived and untested on hardware. Verified on 13.60 with a fresh boot (all 25 sites wrote,
+  second run `already patched`). New release: **v1.2.0**.
 - **v1.1.0** — Add PS5 **13.20** support (kernel + SceShellCore offsets) contributed by
   **Gl0ttis** (PR #1). One ELF now auto-selects the 13.60 or 13.20 offsets row based on the
   console firmware. Verified on 13.60 with a fresh-boot test. Renamed the build/source from
@@ -407,8 +414,8 @@ relicensing/closing the code violates the license.
   signature: https://github.com/Gl0ttis/ps5-ddd-bypass
 - Gl0ttis, PS5 **13.20** kernel + SceShellCore offsets — PR #1:
   https://github.com/dn3305/ps4-ps5-disc-patch/pull/1
-- **soniciso1**, PS5 **7.00–13.42** statically derived kernel + SceShellCore offsets —
-  `fork-1360-offsets`:
+- **SonicIso** (`soniciso1`), PS5 **7.00–13.42** statically derived kernel + SceShellCore
+  offsets — `fork-1360-offsets`:
   https://github.com/soniciso1/ps4-ps5-disc-patch/tree/fork-1360-offsets
 - earthonion, `ddd_pair_dump` — pairing handshake dump tool:
   https://git.etawen.dev/earthonion/ddd_pair_dump

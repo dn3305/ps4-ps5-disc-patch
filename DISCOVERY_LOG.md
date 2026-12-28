@@ -202,9 +202,10 @@ owner to work with PS5 discs as well.
   `already patched` with `firmware=13.60 kernel_fail=0 shellcore_fail=0 total=0`.
 - Renamed build output/source from `ps4_ps5_disc_patch_1360` to `ps4_ps5_disc_patch`
   (`ps4_ps5_disc_patch.elf` / `src/ps4_ps5_disc_patch.c`) now that it covers 13.60 + 13.20.
-- **soniciso1 `fork-1360-offsets` merged:** statically derived kernel + ShellCore offsets
-  for PS5 7.00–13.42 added to `src/ps4_ps5_disc_patch_offsets.h`, so the table now covers
-  7.00–13.60 (7.01.01 shares the 7.01 row, 8.20.02 shares 8.20). 13.60 stays
+- **SonicIso (`soniciso1`) `fork-1360-offsets` merged — firmware 7.00–13.60 support:**
+  statically derived kernel + ShellCore offsets for PS5 7.00–13.42 added to
+  `src/ps4_ps5_disc_patch_offsets.h`, so the table now covers 7.00–13.60 (7.01.01 shares the
+  7.01 row, 8.20.02 shares 8.20). 13.60 stays
   byte-for-byte the hardware-tested row; 13.20 keeps Gl0ttis's tested row. The derived
   13.40 ShellCore sites (11 sites + signature RVA `0x1D618A4`) were checked against the
   local 13.40 `SceShellCore.elf` and all matched. All rows other than 13.60/13.20 are
@@ -212,6 +213,7 @@ owner to work with PS5 discs as well.
 - Tested the merged 7.00–13.60 build on the 13.60 console (fresh boot, Byepervisor-Reborn
   active): selected `13.60 (fw key 0x1360)`, wrote all 4 kernel + 11 ShellCore sites,
   `SUCCESS`; second run reported all sites `already patched` with `total=0`.
+- Released **v1.2.0** with firmware support **7.00–13.60**, thanks to **SonicIso**.
 - Added a PS5 toast notification on success/failure via
   `sceKernelSendNotificationRequest`:
   ```
@@ -243,4 +245,4 @@ owner to work with PS5 discs as well.
 - **Not tested on Blu-ray movie discs** - only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn) so kernel text writes succeed.
 - **Other firmware versions** - 7.00–13.60 offsets are populated (13.60 tested here; 13.20
-  tested by Gl0ttis; other rows statically derived by soniciso1, untested on hardware).
+  tested by Gl0ttis; other rows statically derived thanks to SonicIso, untested on hardware).
