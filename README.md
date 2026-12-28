@@ -1,4 +1,4 @@
-# PS4/PS5 Disc Patch for PS5 13.60
+# PS4/PS5 Disc Patch for PS5 7.00–13.60 (13.60 tested)
 
 Runtime in-memory patch that makes an **unpaired** detachable disc drive (DDD) accept a
 **PS4 or PS5 game disc** far enough for the PS5 to mount it and start the official PlayGo
@@ -15,7 +15,8 @@ unpaired BD drive (no PSN drive registration).
 
 ## Highlights / known limitations
 
-- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60).
+- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60 tested; other
+  firmwares covered by the offsets table but not yet run on hardware).
 - ✅ Game **installation from disc works and completes** (100% verified with PS5 disc
   **FIFA 22 / PPSA03177**; PS4 Horizon Zero Dawn also mounts and installs).
 - ❌ **Games install but do not launch out of the box** — after the full install, launching
