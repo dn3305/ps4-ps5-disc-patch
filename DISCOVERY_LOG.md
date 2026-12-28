@@ -226,8 +226,10 @@ owner to work with PS5 discs as well.
 - **Games do not launch out of the box:** after the full install, launching shows
   "Can't connect to server to verify your license." (before the install finished it showed
   "Can't play or start this game."). Even with **kstuff** and **ShadowMount** running,
-  license verification still blocks launch. The installed data is **not corrupted**; license
-  verification must be cleared separately (ECHO or others working on license patching).
+  license verification still blocks launch (with kstuff the failure may move to a data/PFS
+  error because the retail package cannot be decrypted). The installed data is **not
+  corrupted**; solving license verification requires **ECHO and other scene developers to
+  get involved — there is no public fix for this yet.**
 - **Not tested on Blu-ray movie discs** - only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn) so kernel text writes succeed.
 - **Requires offsets for other firmware versions** - 13.60 and 13.20 are populated in the

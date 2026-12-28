@@ -25,9 +25,10 @@ the matching offsets row (13.60 or 13.20).
 - ❌ **Games install but do not launch out of the box** — after the full install, launching
   shows **"Can't connect to server to verify your license."** (before the install finished
   it showed **"Can't play or start this game."**). Even with **kstuff** and **ShadowMount**
-  running it still blocks on license verification. This is **not** data corruption;
-  license verification must be cleared separately (ECHO or others working on license
-  patching).
+  running it still blocks on license verification; with kstuff the launch may instead fail
+  with a data/PFS error because the retail package still cannot be decrypted. This is
+  **not** data corruption — solving license verification requires **ECHO and other scene
+  developers to get involved; no public fix exists yet.**
 - ⚠️ **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
 - ⚠️ **Requires offsets for other firmware versions** — **13.60 and 13.20** are populated in the
@@ -151,8 +152,9 @@ found at runtime with `sysctl(CTL_KERN, KERN_PROC, KERN_PROC_PROC)` and
 **Current status:** game installation from disc completes (verified 100% with PS5 disc
 FIFA 22 / PPSA03177). Launching the installed game now stops at license verification with
 **"Can't connect to server to verify your license"** — no data-corruption message. Real
-game launch still needs license verification patching (ECHO or others). Fresh-boot
-execution of the v1.0.1 pre-fault fix will be re-tested after the next reboot.
+game launch still needs license verification work, which would require **ECHO and other
+scene developers to get involved; there is no public fix for this yet.** Fresh-boot
+execution of the pre-fault fix was verified with the multi-firmware build.
 
 ## Quick steps (working flow)
 
@@ -285,8 +287,10 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
   disc reaches 100% (verified with PS5 disc FIFA 22 / PPSA03177). On launch the console
   shows **"Can't connect to server to verify your license."** (before the full install it
   showed **"Can't play or start this game."**). Even with **kstuff** and **ShadowMount**
-  running, license verification still blocks launch. The installed data is not corrupted;
-  license handling must be patched separately (ECHO or others working on license patching).
+  running, license verification still blocks launch (with kstuff the failure may move to a
+  data/PFS error because the retail package key is still missing). The installed data is
+  not corrupted; license handling would need **ECHO and other scene developers to get
+  involved — there is no public fix for this yet.**
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
   (Rest Mode → resume) before this payload runs.

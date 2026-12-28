@@ -382,9 +382,10 @@ do not need the ptrace/mdbg path.
 - **Games do not launch out of the box:** after the complete install, launching shows
   **"Can't connect to server to verify your license."** (before completion it showed
   **"Can't play or start this game."**). Even with **kstuff** and **ShadowMount** running,
-  license verification still blocks launch. The data is **not corrupted**; license
-  verification must be patched/handled separately (ECHO or others working on license
-  patching).
+  license verification still blocks launch (with kstuff the launch may instead fail with a
+  data/PFS error because the retail package cannot be decrypted). The data is **not
+  corrupted**; solving license verification requires **ECHO and other scene developers to
+  get involved — there is no public fix for this yet.**
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn + Rest Mode → resume) so kernel text
   writes succeed.
