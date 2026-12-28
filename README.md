@@ -1,4 +1,4 @@
-# PS4/PS5 Disc Patch for PS5 13.60 / 13.20
+# PS4/PS5 Disc Patch for PS5 7.00–13.60 (13.60 tested)
 
 Runtime in-memory patch that makes an **unpaired** detachable disc drive (DDD) accept a
 **PS4 or PS5 game disc** far enough for the PS5 to mount it and start the official PlayGo
@@ -8,8 +8,10 @@ Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with 
 unpaired BD drive (no PSN drive registration).
 
 **PS5 13.20 support** was added by **Gl0ttis** (PR #1) and tested by him on a PS5 Pro on
-13.20. The same ELF (`ps4_ps5_disc_patch.elf`) automatically detects the firmware and uses
-the matching offsets row (13.60 or 13.20).
+13.20. **7.00–13.42 offsets** were statically derived by **soniciso1** (`fork-1360-offsets`),
+so the table now covers **7.00–13.60**; only 13.60 (and 13.20 by Gl0ttis) has been tested
+on a real console. The same ELF (`ps4_ps5_disc_patch.elf`) automatically detects the
+firmware and uses the matching offsets row.
 
 > **Credit if you copy or re-upload this repo:** If you copy, fork, modify, or re-upload
 > this repository or a build made from it, give proper credit to **unofficial_rd**
@@ -19,7 +21,8 @@ the matching offsets row (13.60 or 13.20).
 
 ## Highlights / known limitations
 
-- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60, and 13.20 via Gl0ttis's PR).
+- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60 tested; 13.20 tested by
+  Gl0ttis; 7.00–13.42 offsets statically derived by soniciso1 and untested on hardware).
 - ✅ Game **installation from disc works and completes** (100% verified with PS5 disc
   **FIFA 22 / PPSA03177**; PS4 Horizon Zero Dawn also mounts and installs).
 - ❌ **Games install but do not launch out of the box** — after the full install, launching
@@ -31,8 +34,10 @@ the matching offsets row (13.60 or 13.20).
   developers to get involved; no public fix exists yet.**
 - ⚠️ **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
-- ⚠️ **Requires offsets for other firmware versions** — **13.60 and 13.20** are populated in the
-  offsets table; other firmwares need their own verified offsets.
+- ⚠️ **Firmware coverage** — offsets are populated for **7.00–13.60** (7.01.01 shares the
+  7.01 row, 8.20.02 shares the 8.20 row). Only **13.60** is console-tested here; the other
+  rows (including 13.20, tested separately by Gl0ttis) are statically derived and need their
+  own working exploit chain on that firmware.
 - 📩 **Want another firmware added?** Send me that firmware's `SceShellCore.elf` and kernel
   data/text dump, and I will add its offsets and release an official ELF for each firmware
   added.
@@ -51,7 +56,7 @@ PS4-PS5-Disc-Patch-13.60/
 ├─ .github/workflows/build.yml   <- GitHub Actions: builds ELF on push/PR/manual; release on v* tags
 ├─ src/
 │  ├─ ps4_ps5_disc_patch.c      <- source of the consolidated payload
-│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (13.60 + 13.20; add new fw entries here)
+│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (7.00–13.60; add new fw entries here)
 │  └─ build_elf.ps1              <- build helper used on this PC
 ├─ diagnostics/                  <- supporting probe payload sources used during research
 └─ logs/                         <- klog captures (23 Dec + 28 Dec runs; LAN IPs redacted)
@@ -59,7 +64,8 @@ PS4-PS5-Disc-Patch-13.60/
 
 ## Requirements
 
-1. **PS5 firmware 13.60 or 13.20** (other firmware requires adding a verified offsets entry).
+1. **PS5 firmware 7.00–13.60** — 13.60 is console-tested; 13.20 was tested by Gl0ttis;
+   other rows are statically derived and need a matching exploit chain on that firmware.
 2. **Blu-Point jailbreak** active (elfldr listening on TCP 9021).
 3. **Gl0ttis `ps5-ddd-bypass`** already applied for this boot (separate payload).
    It keeps the DDD powered, emulates the DDD pairing prompt, and unblocks mounting.
@@ -78,7 +84,7 @@ A reboot reverts every change.
 
 ## Firmware support and boot payload chain
 
-### Offsets-table architecture (multi-firmware: 13.60 + 13.20 populated)
+### Offsets-table architecture (7.00–13.60 populated)
 
 The payload is driven by a per-firmware table in
 [`src/ps4_ps5_disc_patch_offsets.h`](src/ps4_ps5_disc_patch_offsets.h), similar to how
@@ -102,8 +108,12 @@ Each `pdp_fw_entry_t` stores:
 - kernel patch list: `{rva, orig[8], newb[8], len, name}`
 - SceShellCore patch list: same structure (RVAs from ShellCore mapbase)
 
-**13.60 and 13.20 are populated.** 13.60 is tested by unofficial_rd; 13.20 was contributed
-and tested by Gl0ttis on a PS5 Pro. To add firmware X:
+**Populated firmwares:** 7.00, 7.01, 7.20, 7.40, 7.60, 7.61, 8.00, 8.20, 8.40, 8.60, 9.00,
+9.20, 9.40, 9.60, 10.00, 10.01, 10.20, 10.40, 10.60, 11.00, 11.20, 11.40, 11.60, 12.00,
+12.02, 12.20, 12.40, 12.60, 12.70, 13.00, 13.20, 13.40, 13.42 and 13.60. Only **13.60** is
+tested on a real console here; 13.20 was tested by Gl0ttis; all other rows were derived
+statically by soniciso1 from decrypted retail dumps (see below) and are **untested on
+hardware**. To add firmware X:
 
 - Get that firmware's `SceShellCore.elf` and a kernel text dump (or derive the kernel sites
   from another trusted source).
@@ -113,12 +123,25 @@ and tested by Gl0ttis on a PS5 Pro. To add firmware X:
 - That firmware also needs a working exploit + XOM-disable method in the boot chain, and
   Gl0ttis's `ps5-ddd-bypass` support for it (Gl0ttis covers 7.00–13.60).
 
-What is on disk right now: 13.60 and 13.20 are complete. A 13.40 `SceShellCore.elf` exists in a
-13.40 firmware dump at `vsh\SceShellCore.elf`; the same 8-byte
-`jne after sendkey1r` pattern was found at ShellCore RVA `0x17d92cd` (13.60: `0x17d9e0d`,
-shift `-0x1340`), so the ShellCore side can likely be derived. There is **no 13.40 kernel
-dump** on disk, so the four kernel sites for 13.40 cannot be verified yet. Other firmware
-would need equivalent binaries/dumps + exploit support.
+How the 7.00–13.42 rows were derived (by soniciso1, see
+[`fork-1360-offsets`](https://github.com/soniciso1/ps4-ps5-disc-patch/tree/fork-1360-offsets)):
+
+- Inputs: decrypted retail PUP extracts (one folder per firmware) containing
+  `system_b/vsh/SceShellCore.elf` and `decrypted_modules/x86_kernel.elf`.
+- ShellCore: the `[DRIVEAUTH] disc key registration failure` string reference locates the
+  `sceSblDriveAuthRegisterPs4Disc` wrapper; its two auth-phase functions give sites S1–S11
+  (AACS CDB opcodes `a3`/`a4`, size checks `0xe2`/`0x42`, SCSI `0xE1`/`0xE0`, and the
+  `movbe ax,[rdx]` reply-size check). Jump encodings differ per firmware (short `75 xx` vs
+  rel32 `0f 85 xx xx xx xx`), so each row stores that firmware's exact bytes and length.
+- Kernel: export-name strings `_sceSblDddSmGetPairingStatus` and
+  `_sceSblDriveauthSmDriveData` locate their functions; K1 is the capability `call; test eax,eax; je`,
+  K2 the `cmp reg,2; jne` state check, K3 the `lea [rbp-N]` reply pointer in
+  `_sceSblDddSmGetPairingStatus` (patched to `N-4`), and K4 the `test eax,eax` after the
+  SmDriveData call.
+- 13.60's row is byte-for-byte identical to the hardware-tested row; 13.20 keeps Gl0ttis's
+  tested row; the derived 13.40 ShellCore sites were checked against a 13.40
+  `SceShellCore.elf` and match. Other firmwares still need their own dump checks and exploit
+  chain. The derivation scripts and table data are in the `fork-1360-offsets` branch.
 
 No fixed kernel "sanity bytes" are used any more; validation is per-site exact original
 bytes (orig or new) + algorithm/ShellCore signature, which is what makes adding firmware
@@ -294,8 +317,9 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
   (Rest Mode → resume) before this payload runs.
-- **Other firmware versions need offsets** — 13.60 and 13.20 are populated in the offsets
-  table; other firmware requires its own verified offsets entry.
+- **Other firmware versions: offsets populated, hardware-untested** — 7.00–13.42 rows are
+  statically derived by soniciso1 from decrypted retail dumps; each still needs its own
+  working exploit chain and a test on that firmware before it can be considered working.
 - **No real pairing keys were obtained.** `/system_data`, `/dev/iccnvs4`, `/dev/idata` and
   `/dev/ddd` were examined read-only; nothing there provided usable pairing material.
 
@@ -361,6 +385,11 @@ relicensing/closing the code violates the license.
 
 ## Changelog
 
+- **v1.2.0** — Add statically derived offsets for PS5 **7.00–13.42** (7.00–13.60 populated),
+  contributed by **soniciso1** (`fork-1360-offsets`). 13.60 stays the hardware-tested row;
+  13.20 keeps Gl0ttis's tested row; all other rows are statically derived and untested on
+  hardware. Verified on 13.60 with a fresh boot (all 25 sites wrote, second run
+  `already patched`).
 - **v1.1.0** — Add PS5 **13.20** support (kernel + SceShellCore offsets) contributed by
   **Gl0ttis** (PR #1). One ELF now auto-selects the 13.60 or 13.20 offsets row based on the
   console firmware. Verified on 13.60 with a fresh-boot test. Renamed the build/source from
@@ -378,6 +407,9 @@ relicensing/closing the code violates the license.
   signature: https://github.com/Gl0ttis/ps5-ddd-bypass
 - Gl0ttis, PS5 **13.20** kernel + SceShellCore offsets — PR #1:
   https://github.com/dn3305/ps4-ps5-disc-patch/pull/1
+- **soniciso1**, PS5 **7.00–13.42** statically derived kernel + SceShellCore offsets —
+  `fork-1360-offsets`:
+  https://github.com/soniciso1/ps4-ps5-disc-patch/tree/fork-1360-offsets
 - earthonion, `ddd_pair_dump` — pairing handshake dump tool:
   https://git.etawen.dev/earthonion/ddd_pair_dump
 - knutwurst, `ps5-ddd-research` — DDD state enum, `iccnvs4`, ICC power analysis:
