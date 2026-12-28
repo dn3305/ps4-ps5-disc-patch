@@ -173,11 +173,11 @@ owner to work with PS5 discs as well.
   - ShellCore `.bss` Gl0ttis flags at current base: `+0x20F411F=1`, `+0x20F4120=1`,
     `+0x20F4126=1`, `+0x20F412B=0`, `+0x20A4494=1`; signature at `+0x1D61930` matches.
   - All 11 ShellCore code sites match the patched bytes.
-- Wrote consolidated source `src/ps4_ps5_disc_patch_1360.c` (no Gl0ttis flags, no ptrace trigger
+- Wrote consolidated source `src/ps4_ps5_disc_patch.c` (no Gl0ttis flags, no ptrace trigger
   or dialog dismiss) with dynamic SceShellCore PID/base resolution via sysctl + SDK
   `kernel_dynlib_mapbase_addr`, signature check, kernel 4 patches, ShellCore 11 patches via
   page-table write.
-- Built `ps4_ps5_disc_patch_1360.elf` and ran it on the current boot (idempotent):
+- Built `ps4_ps5_disc_patch.elf` and ran it on the current boot (idempotent):
   - `SceShellCore pid=59 mapbase=0x3a974000 entry=0x3a974080`
   - `SceShellCore 13.60 signature OK`
   - all 4 kernel and 11 ShellCore sites reported `already patched`
@@ -189,7 +189,7 @@ owner to work with PS5 discs as well.
 ### Later additions (after initial consolidation)
 
 - Refactored the hardcoded 13.60 offsets into a per-firmware table
-  (`src/ps4_ps5_disc_patch_1360.c` + `src/ps4_ps5_disc_patch_offsets.h`), keyed by
+  (`src/ps4_ps5_disc_patch.c` + `src/ps4_ps5_disc_patch_offsets.h`), keyed by
   `(fw >> 16) & 0xffff`; per-site original/patched byte validation before any write;
   ShellCore signature checked per firmware entry. Initially only 13.60 was populated.
   Tested idempotently on the current boot (`Selected offsets entry: 13.60`,
@@ -200,6 +200,8 @@ owner to work with PS5 discs as well.
 - Merged PR #1 and tested the multi-firmware build on 13.60 (fresh boot): first run wrote
   all 4 kernel + 11 ShellCore sites (`SUCCESS`); second run reported all sites
   `already patched` with `firmware=13.60 kernel_fail=0 shellcore_fail=0 total=0`.
+- Renamed build output/source from `ps4_ps5_disc_patch_1360` to `ps4_ps5_disc_patch`
+  (`ps4_ps5_disc_patch.elf` / `src/ps4_ps5_disc_patch.c`) now that it covers 13.60 + 13.20.
 - Added a PS5 toast notification on success/failure via
   `sceKernelSendNotificationRequest`:
   ```
@@ -218,7 +220,7 @@ owner to work with PS5 discs as well.
 ### Owner-confirmed status / limitations
 
 - **Working order:** Gl0ttis boot patch + `ps5-ddd-bypass.elf` -> once logged in run
-  Byepervisor-Reborn -> Rest Mode -> resume -> `ps4_ps5_disc_patch_1360.elf` -> remove and
+  Byepervisor-Reborn -> Rest Mode -> resume -> `ps4_ps5_disc_patch.elf` -> remove and
   reinsert the disc.
 - **Install from disc completes:** FIFA 22 (PS5, `PPSA03177`) installed 100% from the disc.
 - **Games do not launch out of the box:** after the full install, launching shows

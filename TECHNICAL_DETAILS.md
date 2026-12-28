@@ -10,7 +10,7 @@ On the test boot:
 - SceShellCore PID `59`, mapbase `0x3a974000`, entry `mapbase + 0x80`
 - ShellCore 13.60 signature bytes `5b 44 44 44 5d 20 54 68 65 20 44 44 44 20 73 68` (`"[DDD] The DDD sh"`) located at `mapbase + 0x1D61930`.
 
-These absolute addresses change every boot; `ps4_ps5_disc_patch_1360.elf` resolves them
+These absolute addresses change every boot; `ps4_ps5_disc_patch.elf` resolves them
 dynamically (see "Consolidated ELF" below).
 
 ---
@@ -323,12 +323,12 @@ pairing/BD/drive names elsewhere under `/system_data`. Nothing was modified.
 
 ---
 
-## 7. Consolidated payload details (`ps4_ps5_disc_patch_1360.elf`)
+## 7. Consolidated payload details (`ps4_ps5_disc_patch.elf`)
 
 Per request, it does **not** include the Gl0ttis bypass flags or the ptrace mount trigger /
 dialog dismiss. Run Gl0ttis `ps5-ddd-bypass` separately at boot.
 
-Flow in `src/ps4_ps5_disc_patch_1360.c`:
+Flow in `src/ps4_ps5_disc_patch.c`:
 
 1. Read `kernel_get_fw_version()`, compute key `(fw >> 16) & 0xffff` (13.60 = `0x1360`), and
    select the matching `pdp_fw_entry_t` from `pdp_fw_table[]` in
@@ -374,7 +374,7 @@ do not need the ptrace/mdbg path.
 ## 8. Current status / limitations
 
 - **Working order:** Gl0ttis boot patch + `ps5-ddd-bypass.elf` → once logged in run
-  Byepervisor-Reborn → Rest Mode → resume → run `ps4_ps5_disc_patch_1360.elf` → remove and
+  Byepervisor-Reborn → Rest Mode → resume → run `ps4_ps5_disc_patch.elf` → remove and
   reinsert the disc.
 - **Installation works and completes:** the disc mounts and PlayGo copies game data to 100%.
   Verified with PS5 disc **FIFA 22 (`PPSA03177`)**; PS4 disc (Horizon Zero Dawn) also mounts

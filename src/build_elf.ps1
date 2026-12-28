@@ -5,7 +5,7 @@
 #
 # Usage (from this src folder):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\build_elf.ps1 `
-#       -Source .\ps4_ps5_disc_patch_1360.c -OutElf ..\ps4_ps5_disc_patch_1360.elf
+#       -Source .\ps4_ps5_disc_patch.c -OutElf ..\ps4_ps5_disc_patch.elf
 #
 # Local tool paths can be passed as -SdkPath / -ClangDir or via the
 # PS5_PAYLOAD_SDK / PS5_CLANG_DIR environment variables.

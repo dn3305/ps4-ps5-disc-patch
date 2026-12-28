@@ -1,7 +1,7 @@
 PS5_PAYLOAD_SDK ?=
 
-TARGET  := ps4_ps5_disc_patch_1360.elf
-SOURCES := src/ps4_ps5_disc_patch_1360.c
+TARGET  := ps4_ps5_disc_patch.elf
+SOURCES := src/ps4_ps5_disc_patch.c
 HEADERS := src/ps4_ps5_disc_patch_offsets.h
 
 CFLAGS := -Wall -Wextra -O2

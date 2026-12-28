@@ -8,8 +8,8 @@ Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with 
 unpaired BD drive (no PSN drive registration).
 
 **PS5 13.20 support** was added by **Gl0ttis** (PR #1) and tested by him on a PS5 Pro on
-13.20. The same ELF automatically detects the firmware and uses the matching offsets row
-(13.60 or 13.20). The filename stays `ps4_ps5_disc_patch_1360.elf` for compatibility.
+13.20. The same ELF (`ps4_ps5_disc_patch.elf`) automatically detects the firmware and uses
+the matching offsets row (13.60 or 13.20).
 
 > **Credit if you copy or re-upload this repo:** If you copy, fork, modify, or re-upload
 > this repository or a build made from it, give proper credit to **unofficial_rd**
@@ -45,11 +45,11 @@ PS4-PS5-Disc-Patch-13.60/
 ├─ README.md                     <- this file
 ├─ TECHNICAL_DETAILS.md          <- full patch tables, offsets, byte diffs, analysis
 ├─ DISCOVERY_LOG.md              <- chronological record of what was tried and learned
-├─ ps4_ps5_disc_patch_1360.elf       <- consolidated payload (kernel + SceShellCore patches)
+├─ ps4_ps5_disc_patch.elf       <- consolidated payload (kernel + SceShellCore patches)
 ├─ Makefile                      <- Linux / GitHub Actions build
 ├─ .github/workflows/build.yml   <- GitHub Actions: builds ELF on push/PR/manual; release on v* tags
 ├─ src/
-│  ├─ ps4_ps5_disc_patch_1360.c      <- source of the consolidated payload
+│  ├─ ps4_ps5_disc_patch.c      <- source of the consolidated payload
 │  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (13.60 + 13.20; add new fw entries here)
 │  └─ build_elf.ps1              <- build helper used on this PC
 ├─ diagnostics/                  <- supporting probe payload sources used during research
@@ -62,7 +62,7 @@ PS4-PS5-Disc-Patch-13.60/
 2. **Blu-Point jailbreak** active (elfldr listening on TCP 9021).
 3. **Gl0ttis `ps5-ddd-bypass`** already applied for this boot (separate payload).
    It keeps the DDD powered, emulates the DDD pairing prompt, and unblocks mounting.
-   Per request it is **not** included in `ps4_ps5_disc_patch_1360.elf`.
+   Per request it is **not** included in `ps4_ps5_disc_patch.elf`.
 4. **HV exploit / XOM disabled** — Byepervisor-Reborn must be loaded (with the Rest Mode →
    resume cycle) before this payload so kernel text is writable. Without it, the kernel
    patches fail with `kernel_copyin failed (XOM still enabled?)`.
@@ -128,10 +128,10 @@ Per-boot chain used with this project:
 1. **Blu-Point** (13.60 jailbreak) → **elfldr** listening on TCP 9021 (accepts
    `ncat ... 9021 < file.elf` and supplies the SDK `payload_args_t` / R/W pipes/sockets).
 2. **Gl0ttis `ps5-ddd-bypass.elf`** — sets the ShellCore `.bss` flags, keeps the drive
-   powered, handles the pairing prompt. Not included in `ps4_ps5_disc_patch_1360.elf`.
+   powered, handles the pairing prompt. Not included in `ps4_ps5_disc_patch.elf`.
 3. Once logged in: **Byepervisor-Reborn** (`byepervisor_reborn.elf`) → enter **Rest Mode** →
    resume. This disables XOM so kernel text writes succeed.
-4. After resume: **`ps4_ps5_disc_patch_1360.elf`** — this payload: kernel + SceShellCore
+4. After resume: **`ps4_ps5_disc_patch.elf`** — this payload: kernel + SceShellCore
    code patches.
 5. Remove and reinsert the PS4/PS5 disc — it will mount and start copying/installing.
 
@@ -163,7 +163,7 @@ Owner-verified order:
 3. Once logged in, run **Byepervisor-Reborn** (`byepervisor_reborn.elf`).
 4. Enter **Rest Mode**, then wake the console (wait for the "hypervisor is defeated"
    notification).
-5. After coming out of Rest Mode, run **`ps4_ps5_disc_patch_1360.elf`** (this payload).
+5. After coming out of Rest Mode, run **`ps4_ps5_disc_patch.elf`** (this payload).
 6. **Remove and reinsert** the disc — it will mount and start copying/installing.
 
 ## Usage
@@ -173,10 +173,10 @@ resume), send this payload:
 
 ```powershell
 # from Windows PowerShell (replace <PS5_IP> with your console IP)
-cmd /c "ncat <PS5_IP> 9021 < C:\path\to\PS4-PS5-Disc-Patch-13.60\ps4_ps5_disc_patch_1360.elf"
+cmd /c "ncat <PS5_IP> 9021 < C:\path\to\PS4-PS5-Disc-Patch-13.60\ps4_ps5_disc_patch.elf"
 ```
 
-(or `ncat <PS5_IP> 9021 < ps4_ps5_disc_patch_1360.elf` from a normal shell).
+(or `ncat <PS5_IP> 9021 < ps4_ps5_disc_patch.elf` from a normal shell).
 
 Substitute `<PS5_IP>` with your PS5's IP address and `<path\to\...>` with the folder
 where you put this project.
@@ -275,7 +275,7 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
 
 - **Runtime only.** Reboot removes all patches and the Gl0ttis flags. After every reboot the
   boot flow must be repeated: Blu-Point → Gl0ttis bypass → Byepervisor-Reborn + Rest Mode →
-  `ps4_ps5_disc_patch_1360.elf` → remove/reinsert disc.
+  `ps4_ps5_disc_patch.elf` → remove/reinsert disc.
 - **Real drive pairing is still absent.** The drive rejected the real AACS `SEND KEY`
   response with `ILLEGAL REQUEST asc:6f,0 (Copy protection key exchange failure -
   authentication failure)` and later `asc:6f,2 (key not established)`. The current DDD state
@@ -303,13 +303,13 @@ On Linux (PS5 payload SDK installed/extracted):
 PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk make
 ```
 
-This produces `ps4_ps5_disc_patch_1360.elf` in the repo root.
+This produces `ps4_ps5_disc_patch.elf` in the repo root.
 
 On Windows, from `src/` (pass `-SdkPath` / `-ClangDir`, or set `PS5_PAYLOAD_SDK` / `PS5_CLANG_DIR`):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build_elf.ps1 `
-    -Source .\ps4_ps5_disc_patch_1360.c -OutElf ..\ps4_ps5_disc_patch_1360.elf
+    -Source .\ps4_ps5_disc_patch.c -OutElf ..\ps4_ps5_disc_patch.elf
 ```
 
 ### GitHub Actions build (for your repo and contributors)
@@ -327,7 +327,7 @@ This folder already contains `Makefile` and `.github/workflows/build.yml`.
    - manual **Run workflow** (`workflow_dispatch` in the Actions tab)
    - tags starting with `v` (e.g. `git tag v1.0 && git push origin v1.0`)
 4. Every run installs LLVM 18, downloads the PS5 payload SDK v0.45, runs `make`, and
-   uploads the ELF as artifact **`ps4_ps5_disc_patch_1360`** (download from the run's
+   uploads the ELF as artifact **`ps4_ps5_disc_patch`** (download from the run's
    **Artifacts** section). On `v*` tags it also attaches the ELF to a GitHub Release.
 5. For contributors to add firmware offsets:
    - They fork the repo (or you add them as a collaborator and they push a branch).
@@ -359,7 +359,8 @@ relicensing/closing the code violates the license.
 
 - **v1.1.0** — Add PS5 **13.20** support (kernel + SceShellCore offsets) contributed by
   **Gl0ttis** (PR #1). One ELF now auto-selects the 13.60 or 13.20 offsets row based on the
-  console firmware. Verified on 13.60 with a fresh-boot test.
+  console firmware. Verified on 13.60 with a fresh-boot test. Renamed the build/source from
+  `ps4_ps5_disc_patch_1360` to `ps4_ps5_disc_patch` since it is multi-firmware now.
 - **v1.0.1** — Fix fresh-boot ShellCore patch failure: pre-fault demand-paged
   SceShellCore code pages via `kernel_proc_copyout` before the page-table write. Previously
   the first run after a fresh boot could report `read failed` on all 11 ShellCore sites

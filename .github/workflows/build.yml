@@ -31,12 +31,12 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ps4_ps5_disc_patch_1360
-          path: ps4_ps5_disc_patch_1360.elf
+          name: ps4_ps5_disc_patch
+          path: ps4_ps5_disc_patch.elf
           if-no-files-found: error
 
       - name: Attach ELF to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ps4_ps5_disc_patch_1360.elf
+          files: ps4_ps5_disc_patch.elf
