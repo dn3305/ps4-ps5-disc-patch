@@ -191,9 +191,15 @@ owner to work with PS5 discs as well.
 - Refactored the hardcoded 13.60 offsets into a per-firmware table
   (`src/ps4_ps5_disc_patch_1360.c` + `src/ps4_ps5_disc_patch_offsets.h`), keyed by
   `(fw >> 16) & 0xffff`; per-site original/patched byte validation before any write;
-  ShellCore signature checked per firmware entry. Only 13.60 is populated.
+  ShellCore signature checked per firmware entry. Initially only 13.60 was populated.
   Tested idempotently on the current boot (`Selected offsets entry: 13.60`,
   signature OK, all sites `already patched`, `total=0`).
+- **13.20 support added via PR #1 (Gl0ttis):** per-firmware offsets for PS5 13.20
+  (4 kernel + 11 SceShellCore sites, 13.20 ShellCore signature RVA `0x1D61847`), tested
+  by Gl0ttis on a PS5 Pro on 13.20.
+- Merged PR #1 and tested the multi-firmware build on 13.60 (fresh boot): first run wrote
+  all 4 kernel + 11 ShellCore sites (`SUCCESS`); second run reported all sites
+  `already patched` with `firmware=13.60 kernel_fail=0 shellcore_fail=0 total=0`.
 - Added a PS5 toast notification on success/failure via
   `sceKernelSendNotificationRequest`:
   ```
@@ -222,5 +228,5 @@ owner to work with PS5 discs as well.
   verification must be cleared separately (ECHO or others working on license patching).
 - **Not tested on Blu-ray movie discs** - only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn) so kernel text writes succeed.
-- **Requires offsets for other firmware versions** - only 13.60 is populated in the offsets
-  table.
+- **Requires offsets for other firmware versions** - 13.60 and 13.20 are populated in the
+  offsets table.

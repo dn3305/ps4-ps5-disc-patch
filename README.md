@@ -1,4 +1,4 @@
-# PS4/PS5 Disc Patch for PS5 13.60
+# PS4/PS5 Disc Patch for PS5 13.60 / 13.20
 
 Runtime in-memory patch that makes an **unpaired** detachable disc drive (DDD) accept a
 **PS4 or PS5 game disc** far enough for the PS5 to mount it and start the official PlayGo
@@ -6,6 +6,10 @@ installer.
 
 Put together on 2026-12-28 for a PS5 Slim/Pro on system software **13.60** with an
 unpaired BD drive (no PSN drive registration).
+
+**PS5 13.20 support** was added by **Gl0ttis** (PR #1) and tested by him on a PS5 Pro on
+13.20. The same ELF automatically detects the firmware and uses the matching offsets row
+(13.60 or 13.20). The filename stays `ps4_ps5_disc_patch_1360.elf` for compatibility.
 
 > **Credit if you copy or re-upload this repo:** If you copy, fork, modify, or re-upload
 > this repository or a build made from it, give proper credit to **unofficial_rd**
@@ -15,7 +19,7 @@ unpaired BD drive (no PSN drive registration).
 
 ## Highlights / known limitations
 
-- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60).
+- ✅ Works with **PS4 and PS5 game discs** on an unpaired DDD (13.60, and 13.20 via Gl0ttis's PR).
 - ✅ Game **installation from disc works and completes** (100% verified with PS5 disc
   **FIFA 22 / PPSA03177**; PS4 Horizon Zero Dawn also mounts and installs).
 - ❌ **Games install but do not launch out of the box** — after the full install, launching
@@ -26,7 +30,7 @@ unpaired BD drive (no PSN drive registration).
   patching).
 - ⚠️ **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - ⚠️ **Requires the HV exploit** (e.g. Byepervisor-Reborn) so kernel text becomes writable.
-- ⚠️ **Requires offsets for other firmware versions** — only **13.60** is populated in the
+- ⚠️ **Requires offsets for other firmware versions** — **13.60 and 13.20** are populated in the
   offsets table; other firmwares need their own verified offsets.
 - 📩 **Want another firmware added?** Send me that firmware's `SceShellCore.elf` and kernel
   data/text dump, and I will add its offsets and release an official ELF for each firmware
@@ -46,7 +50,7 @@ PS4-PS5-Disc-Patch-13.60/
 ├─ .github/workflows/build.yml   <- GitHub Actions: builds ELF on push/PR/manual; release on v* tags
 ├─ src/
 │  ├─ ps4_ps5_disc_patch_1360.c      <- source of the consolidated payload
-│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (13.60; add new fw entries here)
+│  ├─ ps4_ps5_disc_patch_offsets.h   <- per-firmware offsets table (13.60 + 13.20; add new fw entries here)
 │  └─ build_elf.ps1              <- build helper used on this PC
 ├─ diagnostics/                  <- supporting probe payload sources used during research
 └─ logs/                         <- klog captures (23 Dec + 28 Dec runs; LAN IPs redacted)
@@ -54,7 +58,7 @@ PS4-PS5-Disc-Patch-13.60/
 
 ## Requirements
 
-1. **PS5 firmware 13.60** (other firmware requires adding a verified offsets entry).
+1. **PS5 firmware 13.60 or 13.20** (other firmware requires adding a verified offsets entry).
 2. **Blu-Point jailbreak** active (elfldr listening on TCP 9021).
 3. **Gl0ttis `ps5-ddd-bypass`** already applied for this boot (separate payload).
    It keeps the DDD powered, emulates the DDD pairing prompt, and unblocks mounting.
@@ -73,7 +77,7 @@ A reboot reverts every change.
 
 ## Firmware support and boot payload chain
 
-### Offsets-table architecture (multi-firmware ready, currently 13.60 populated)
+### Offsets-table architecture (multi-firmware: 13.60 + 13.20 populated)
 
 The payload is driven by a per-firmware table in
 [`src/ps4_ps5_disc_patch_offsets.h`](src/ps4_ps5_disc_patch_offsets.h), similar to how
@@ -97,7 +101,8 @@ Each `pdp_fw_entry_t` stores:
 - kernel patch list: `{rva, orig[8], newb[8], len, name}`
 - SceShellCore patch list: same structure (RVAs from ShellCore mapbase)
 
-**Only 13.60 is populated and tested.** To add firmware X:
+**13.60 and 13.20 are populated.** 13.60 is tested by unofficial_rd; 13.20 was contributed
+and tested by Gl0ttis on a PS5 Pro. To add firmware X:
 
 - Get that firmware's `SceShellCore.elf` and a kernel text dump (or derive the kernel sites
   from another trusted source).
@@ -107,7 +112,7 @@ Each `pdp_fw_entry_t` stores:
 - That firmware also needs a working exploit + XOM-disable method in the boot chain, and
   Gl0ttis's `ps5-ddd-bypass` support for it (Gl0ttis covers 7.00–13.60).
 
-What is on disk right now: 13.60 is complete. A 13.40 `SceShellCore.elf` exists in a
+What is on disk right now: 13.60 and 13.20 are complete. A 13.40 `SceShellCore.elf` exists in a
 13.40 firmware dump at `vsh\SceShellCore.elf`; the same 8-byte
 `jne after sendkey1r` pattern was found at ShellCore RVA `0x17d92cd` (13.60: `0x17d9e0d`,
 shift `-0x1340`), so the ShellCore side can likely be derived. There is **no 13.40 kernel
@@ -285,8 +290,8 @@ was `0` (an older/newer Gl0ttis build variant). The consolidated payload does no
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **HV exploit required** — kernel text writes need XOM disabled via Byepervisor-Reborn
   (Rest Mode → resume) before this payload runs.
-- **Other firmware versions need offsets** — only 13.60 is populated in the offsets table;
-  other firmware requires its own verified offsets entry.
+- **Other firmware versions need offsets** — 13.60 and 13.20 are populated in the offsets
+  table; other firmware requires its own verified offsets entry.
 - **No real pairing keys were obtained.** `/system_data`, `/dev/iccnvs4`, `/dev/idata` and
   `/dev/ddd` were examined read-only; nothing there provided usable pairing material.
 
@@ -352,6 +357,9 @@ relicensing/closing the code violates the license.
 
 ## Changelog
 
+- **v1.1.0** — Add PS5 **13.20** support (kernel + SceShellCore offsets) contributed by
+  **Gl0ttis** (PR #1). One ELF now auto-selects the 13.60 or 13.20 offsets row based on the
+  console firmware. Verified on 13.60 with a fresh-boot test.
 - **v1.0.1** — Fix fresh-boot ShellCore patch failure: pre-fault demand-paged
   SceShellCore code pages via `kernel_proc_copyout` before the page-table write. Previously
   the first run after a fresh boot could report `read failed` on all 11 ShellCore sites
@@ -363,6 +371,8 @@ relicensing/closing the code violates the license.
 
 - Gl0ttis, `ps5-ddd-bypass` (MIT) — DDD bypass flags, 13.60 offsets and detection
   signature: https://github.com/Gl0ttis/ps5-ddd-bypass
+- Gl0ttis, PS5 **13.20** kernel + SceShellCore offsets — PR #1:
+  https://github.com/dn3305/ps4-ps5-disc-patch/pull/1
 - earthonion, `ddd_pair_dump` — pairing handshake dump tool:
   https://git.etawen.dev/earthonion/ddd_pair_dump
 - knutwurst, `ps5-ddd-research` — DDD state enum, `iccnvs4`, ICC power analysis:

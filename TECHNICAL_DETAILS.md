@@ -388,8 +388,9 @@ do not need the ptrace/mdbg path.
 - **Not tested on Blu-ray movie discs** — only PS4/PS5 game discs have been tested.
 - **Requires the HV exploit** (Byepervisor-Reborn + Rest Mode → resume) so kernel text
   writes succeed.
-- **Other firmware versions need offsets** — only 13.60 is populated in the offsets table;
-  other firmware needs its own verified offsets entry.
+- **Other firmware versions need offsets** — 13.60 and 13.20 are populated in the offsets
+  table (13.20 added by Gl0ttis via PR #1); other firmware needs its own verified offsets
+  entry.
 - Do **not** interpret the mount/copy as real drive pairing. Real pairing remains
   unavailable offline; only PSN online pairing (or an unproven pairing-restore method) could
   provide actual pairing keys.
