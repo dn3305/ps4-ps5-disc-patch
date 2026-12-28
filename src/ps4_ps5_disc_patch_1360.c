@@ -5,8 +5,8 @@
  * ps4_ps5_disc_patch - multi-firmware PS4/PS5 disc recognition/auth patch (PS5)
  *
  * Runtime-only, in-memory patches selected by firmware from a per-firmware
- * offsets table (src/ps4_ps5_disc_patch_offsets.h). Currently the table contains
- * the tested PS5 13.60 entry.
+ * offsets table (src/ps4_ps5_disc_patch_offsets.h). The table contains entries
+ * for PS5 13.20 and 13.60.
  *
  * For the selected firmware entry the payload applies:
  *   Kernel (kernel_copyin into text_base):
@@ -19,7 +19,7 @@
  *       registerDisc() path completes and the disc mounts (PS4 or PS5 game disc).
  *
  * Prerequisites:
- *   - Supported firmware (currently 13.60)
+ *   - Supported firmware (currently 13.20, 13.60)
  *   - Blu-Point jailbreak already running
  *   - Gl0ttis ps5-ddd-bypass already applied for this boot (kept powered,
  *     emulated DDD pairing, mount unblocked) — NOT included here
